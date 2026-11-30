@@ -53,6 +53,8 @@ struct Layout
   SDL_Rect grid_rect;
   DividerRects divider_rects;
 
+  // TODO: make point by value?
   [[nodiscard]] std::optional<CellPosition> cell_at(const SDL_Point &point) const;
+  [[nodiscard]] SDL_Rect cell_rect(CellPosition position) const;
   [[nodiscard]] std::optional<HitTarget> hit_test(const SDL_Point &point) const;
 };

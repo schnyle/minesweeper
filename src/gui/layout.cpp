@@ -120,6 +120,24 @@ std::optional<CellPosition> Layout::cell_at(const SDL_Point &point) const
   };
 }
 
+SDL_Rect Layout::cell_rect(const CellPosition position) const
+{
+  const auto &[row, col] = position;
+  // TODO: store grid_dim / cell_width as row/cols statically
+  if (row < 0 || row >= grid_rect.h / cell_width || col < 0 || col >= grid_rect.w / cell_width)
+  {
+    // TODO: use std::source_location
+    throw std::out_of_range(std::format("(row={}, col={}) out of valid range", position.row, position.col));
+  }
+
+  return SDL_Rect{
+      .x = grid_rect.x + (col * cell_width),
+      .y = grid_rect.y + (row * cell_width),
+      .w = cell_width,
+      .h = cell_width,
+  };
+}
+
 std::optional<HitTarget> Layout::hit_test(const SDL_Point &point) const
 {
   if (SDL_PointInRect(&point, &reset_button_rect))

@@ -3,6 +3,7 @@
 
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_keycode.h>
+#include <optional>
 #include <variant>
 
 static int constexpr WINDOW_WIDTH_PIXELS = 1280;
@@ -19,7 +20,8 @@ class App
 {
 public:
   App(int window_width, int window_height, int cell_rows_count, int cell_cols_count)
-      : engine_{cell_rows_count, cell_cols_count}, gui_{{.width = window_width, .height = window_height}, LAYOUT_STYLE, engine_}
+      : engine_{cell_rows_count, cell_cols_count},
+        gui_{{.width = window_width, .height = window_height}, LAYOUT_STYLE, engine_}
   {
   }
 
@@ -30,8 +32,9 @@ private:
   Gui gui_;
 
   bool running_ = true;
+  std::optional<input::Press> pressed_;
 
-  void handle_action(const input::ActionVariant &action);
+  void handle_action(const input::Action &action);
 };
 
 void App::run()
@@ -40,16 +43,16 @@ void App::run()
   {
     SDL_Event event;
     SDL_WaitEvent(&event);
-    if (auto action = input::to_action(event, gui_.layout()))
+    if (auto action = input::to_action(event, gui_.layout(), pressed_))
     {
       handle_action(*action);
     }
 
-    gui_.render(engine_);
+    gui_.render(engine_, std::nullopt);
   }
 }
 
-void App::handle_action(const input::ActionVariant &action)
+void App::handle_action(const input::Action &action)
 {
   std::visit(
       [&](auto &&arg)
@@ -60,17 +63,21 @@ void App::handle_action(const input::ActionVariant &action)
         {
           running_ = false;
         }
-        else if constexpr (std::is_same_v<T, LeftClick>)
+        else if constexpr (std::is_same_v<T, Reveal>)
         {
           engine_.reveal(arg.pos);
         }
-        else if constexpr (std::is_same_v<T, RightClick>)
+        else if constexpr (std::is_same_v<T, Flag>)
         {
           engine_.flag(arg.pos);
         }
-        else if constexpr (std::is_same_v<T, ChordClick>)
+        else if constexpr (std::is_same_v<T, Chord>)
         {
           engine_.chord(arg.pos);
+        }
+        else if constexpr (std::is_same_v<T, Reset>)
+        {
+          engine_.reset();
         }
         else
         {

@@ -29,7 +29,7 @@ std::string to_string(const SDL_Rect &r) { return std::format("{{x={}, y={}, w={
 
 std::string to_string(const NamedRect &r) { return std::format("{} {}", r.name, to_string(r.rect)); }
 
-void _for_each_layout(const std::invocable<const Layout &> auto &check)
+void for_each_layout(const std::invocable<const Layout &> auto &check)
 {
   for (int w = 400; w <= 1200; w += 101)
   {
@@ -72,7 +72,7 @@ TEST(LayoutTest, RectsTooSmallThrows)
 
 TEST(LayoutTest, HeaderIsCenteredHorizontally)
 {
-  _for_each_layout(
+  for_each_layout(
       [](const Layout &layout)
       {
         const int left = layout.header_rect.x - layout.window_rect.x;
@@ -87,7 +87,7 @@ TEST(LayoutTest, HeaderIsCenteredHorizontally)
 
 TEST(LayoutTest, BodyIsCenteredHorizontally)
 {
-  _for_each_layout(
+  for_each_layout(
       [](const Layout &layout)
       {
         const int left = layout.body_rect.x - layout.window_rect.x;
@@ -102,7 +102,7 @@ TEST(LayoutTest, BodyIsCenteredHorizontally)
 
 TEST(LayoutTest, GridIsCenteredInGameRect)
 {
-  _for_each_layout(
+  for_each_layout(
       [](const Layout &layout)
       {
         const int left = layout.grid_rect.x - layout.body_rect.x;
@@ -115,7 +115,7 @@ TEST(LayoutTest, GridIsCenteredInGameRect)
 
 TEST(LayoutTest, RectsAreDisjoint)
 {
-  _for_each_layout(
+  for_each_layout(
       [](const Layout &layout)
       {
         const NamedRect header{.name = "header rect", .rect = layout.header_rect};
@@ -180,29 +180,73 @@ TEST(LayoutTest, LocateCellsAtGridCorners)
   EXPECT_EQ(layout.cell_at({.x = right + 1, .y = bottom + 1}), std::nullopt);
 }
 
+// round trip: every pixel of cell_rect(p) locates back to p
 TEST(LayoutTest, LocateCellForEveryPixel)
 {
   const int rows = 8;
   const int cols = 10;
   const Layout layout{{.width = 500, .height = 500}, {.rows = rows, .cols = cols}, STYLE};
 
-  const SDL_Rect &g = layout.grid_rect;
-  const int cw = layout.cell_width;
   for (const auto [r, c] : std::views::cartesian_product(std::views::iota(0, rows), std::views::iota(0, cols)))
   {
     SCOPED_TRACE(std::format("cell r{} c{}", r, c));
-    const int left = g.x + (c * cw);
-    const int right = left + cw;
-    const int top = g.y + (r * cw);
-    const int bottom = top + cw;
     const CellPosition expected{.row = r, .col = c};
+    const SDL_Rect cell = layout.cell_rect(expected);
 
-    for (const auto [x, y] :
-         std::views::cartesian_product(std::views::iota(left, right), std::views::iota(top, bottom)))
+    for (const auto [x, y] : std::views::cartesian_product(
+             std::views::iota(cell.x, cell.x + cell.w), std::views::iota(cell.y, cell.y + cell.h)))
     {
       EXPECT_EQ(layout.cell_at({.x = x, .y = y}), expected);
     }
   }
+}
+
+// cell rects
+
+TEST(LayoutTest, CellRectAtGridCorners)
+{
+  const int rows = 8;
+  const int cols = 10;
+  const Layout layout{{.width = 500, .height = 500}, {.rows = rows, .cols = cols}, STYLE};
+
+  // right/bottom are one past the last pixel (rect edges), unlike LocateCellsAtGridCorners
+  const SDL_Rect &g = layout.grid_rect;
+  const int left = g.x;
+  const int top = g.y;
+  const int right = g.x + g.w;
+  const int bottom = g.y + g.h;
+
+  // top left
+  const SDL_Rect top_left = layout.cell_rect({.row = 0, .col = 0});
+  EXPECT_EQ(top_left.x, left);
+  EXPECT_EQ(top_left.y, top);
+  EXPECT_THROW((void)layout.cell_rect({.row = -1, .col = 0}), std::out_of_range);
+  EXPECT_THROW((void)layout.cell_rect({.row = 0, .col = -1}), std::out_of_range);
+  EXPECT_THROW((void)layout.cell_rect({.row = -1, .col = -1}), std::out_of_range);
+
+  // top right
+  const SDL_Rect top_right = layout.cell_rect({.row = 0, .col = cols - 1});
+  EXPECT_EQ(top_right.x + top_right.w, right);
+  EXPECT_EQ(top_right.y, top);
+  EXPECT_THROW((void)layout.cell_rect({.row = -1, .col = cols - 1}), std::out_of_range);
+  EXPECT_THROW((void)layout.cell_rect({.row = 0, .col = cols}), std::out_of_range);
+  EXPECT_THROW((void)layout.cell_rect({.row = -1, .col = cols}), std::out_of_range);
+
+  // bottom left
+  const SDL_Rect bottom_left = layout.cell_rect({.row = rows - 1, .col = 0});
+  EXPECT_EQ(bottom_left.x, left);
+  EXPECT_EQ(bottom_left.y + bottom_left.h, bottom);
+  EXPECT_THROW((void)layout.cell_rect({.row = rows, .col = 0}), std::out_of_range);
+  EXPECT_THROW((void)layout.cell_rect({.row = rows - 1, .col = -1}), std::out_of_range);
+  EXPECT_THROW((void)layout.cell_rect({.row = rows, .col = -1}), std::out_of_range);
+
+  // bottom right
+  const SDL_Rect bottom_right = layout.cell_rect({.row = rows - 1, .col = cols - 1});
+  EXPECT_EQ(bottom_right.x + bottom_right.w, right);
+  EXPECT_EQ(bottom_right.y + bottom_right.h, bottom);
+  EXPECT_THROW((void)layout.cell_rect({.row = rows, .col = cols - 1}), std::out_of_range);
+  EXPECT_THROW((void)layout.cell_rect({.row = rows - 1, .col = cols}), std::out_of_range);
+  EXPECT_THROW((void)layout.cell_rect({.row = rows, .col = cols}), std::out_of_range);
 }
 
 // UI element location

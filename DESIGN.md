@@ -73,8 +73,8 @@ init:
 - [x] Base GTest setup with `src/engine/` and `tests/engine`
 - [ ] Skeleton architecture to test and iterate on design: app loop + window + renderer drawing plain colored rects per cell state (no sprites) + input hit testing + timer shown as text or in window title
   - [x] Base game engine
-  - [ ] Layout struct (geometry)
-  - [ ] Input handling
+  - [x] Layout struct (geometry)
+  - [x] Input handling
   - [ ] GUI
   - [ ] Stopwatch timer
   - [ ] Main application

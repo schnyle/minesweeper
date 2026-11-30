@@ -5,3 +5,6 @@
 - iwyu
 - cmake
 - minimum sizing for Layout (convert it to a class too; revisit tests)
+- test coverage?
+- global setup for `std::source_location` in throws
+- Revisit input. Test suite has too much going on.
