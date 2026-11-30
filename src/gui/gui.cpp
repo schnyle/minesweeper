@@ -1,5 +1,7 @@
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_log.h>
+#include <SDL3/SDL_render.h>
+#include <optional>
 #include <stdexcept>
 
 #include "engine/engine.hpp"
@@ -9,7 +11,7 @@
 namespace
 {
 // layout is in whole pixels; SDL3 rendering takes floats
-void _fill_rect(SDL_Renderer *renderer, const SDL_Rect &rect)
+void fill_rect(SDL_Renderer *renderer, const SDL_Rect &rect)
 {
   SDL_FRect frect{};
   SDL_RectToFRect(&rect, &frect);
@@ -41,58 +43,70 @@ Gui::~Gui()
   SDL_QuitSubSystem(SDL_INIT_VIDEO);
 }
 
-void Gui::render(const Engine &engine)
+void Gui::render(const Engine &engine, std::optional<int> elapsed_seconds)
 {
   // background
   SDL_SetRenderDrawColor(renderer_, 40, 40, 40, 255);
-  _fill_rect(renderer_, layout_.window_rect);
+  fill_rect(renderer_, layout_.window_rect);
 
   // dividers
   SDL_SetRenderDrawColor(renderer_, 0, 0, 255, 255);
-  _fill_rect(renderer_, layout_.divider_rects.top);
-  _fill_rect(renderer_, layout_.divider_rects.middle);
-  _fill_rect(renderer_, layout_.divider_rects.bottom);
-  _fill_rect(renderer_, layout_.divider_rects.left);
-  _fill_rect(renderer_, layout_.divider_rects.right);
+  fill_rect(renderer_, layout_.divider_rects.top);
+  fill_rect(renderer_, layout_.divider_rects.middle);
+  fill_rect(renderer_, layout_.divider_rects.bottom);
+  fill_rect(renderer_, layout_.divider_rects.left);
+  fill_rect(renderer_, layout_.divider_rects.right);
 
   // header
   SDL_SetRenderDrawColor(renderer_, 0, 255, 0, 255);
-  _fill_rect(renderer_, layout_.header_rect);
+  fill_rect(renderer_, layout_.header_rect);
+
+  // header - timer
+  SDL_SetRenderDrawColor(renderer_, 0, 0, 0, 255);
+  if (elapsed_seconds.has_value())
+  {
+    SDL_RenderDebugText(renderer_, 0, 0, std::format("{}", *elapsed_seconds).c_str());
+  }
+
+  // header - reset button
+  SDL_SetRenderDrawColor(renderer_, 120, 43, 218, 255);
+  fill_rect(renderer_, layout_.reset_button_rect);
 
   // board
   SDL_SetRenderDrawColor(renderer_, 255, 0, 0, 255);
-  _fill_rect(renderer_, layout_.grid_rect);
+  fill_rect(renderer_, layout_.grid_rect);
 
-  // cells: inset by a border so the board color shows between them
-  constexpr float CELL_BORDER = 2.0F;
-  const auto cell = static_cast<float>(layout_.cell_width);
-  const int rows = engine.row_count();
-  const int cols = engine.col_count();
-
-  for (int r = 0; r < rows; ++r)
+  // cells
+  for (int r = 0; r < engine.row_count(); ++r)
   {
-    for (int c = 0; c < cols; ++c)
+    for (int c = 0; c < engine.col_count(); ++c)
     {
-      const SDL_FRect cell_rect{
-          .x = static_cast<float>(layout_.grid_rect.x) + (static_cast<float>(c) * cell) + CELL_BORDER,
-          .y = static_cast<float>(layout_.grid_rect.y) + (static_cast<float>(r) * cell) + CELL_BORDER,
-          .w = cell - (2 * CELL_BORDER),
-          .h = cell - (2 * CELL_BORDER),
+      static constexpr int CELL_BORDER = 2;
+      const SDL_Rect cell_rect = layout_.cell_rect({.row = r, .col = c});
+      // temporary inset rect in lieu of Renderer
+      const SDL_Rect inset_cell_rect = SDL_Rect{
+          .x = cell_rect.x + CELL_BORDER,
+          .y = cell_rect.y + CELL_BORDER,
+          .w = cell_rect.w - (2 * CELL_BORDER),
+          .h = cell_rect.h - (2 * CELL_BORDER),
       };
+
       SDL_SetRenderDrawColor(renderer_, 160, 160, 160, 255);
-      SDL_RenderFillRect(renderer_, &cell_rect);
+      fill_rect(renderer_, inset_cell_rect);
+      const auto text_x = static_cast<float>(inset_cell_rect.x);
+      const auto text_y = static_cast<float>(inset_cell_rect.y);
 
       SDL_SetRenderDrawColor(renderer_, 0, 0, 0, 255);
       switch (engine.game_cell({.row = r, .col = c}).state)
       {
       case Engine::GameCellState::Flagged:
-        SDL_RenderDebugText(renderer_, cell_rect.x, cell_rect.y, "F");
+        SDL_RenderDebugText(renderer_, text_x, text_y, "F");
         break;
       case Engine::GameCellState::Hidden:
-        SDL_RenderDebugText(renderer_, cell_rect.x, cell_rect.y, "H");
+        SDL_RenderDebugText(renderer_, text_x, text_y, "H");
         break;
       case Engine::GameCellState::Revealed:
-        SDL_RenderDebugText(renderer_, cell_rect.x, cell_rect.y, "R");
+        SDL_RenderDebugText(renderer_, text_x, text_y, "R");
         break;
       }
     }
@@ -100,3 +114,8 @@ void Gui::render(const Engine &engine)
 
   SDL_RenderPresent(renderer_);
 }
+
+std::optional<input::Action> Gui::handle_event(const SDL_Event &event)
+{
+  return input::to_action(event, layout_, pressed_);
+};

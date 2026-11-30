@@ -71,12 +71,12 @@ init:
 
 - [x] Base CMake setup with `src/main.cpp`
 - [x] Base GTest setup with `src/engine/` and `tests/engine`
-- [ ] Skeleton architecture to test and iterate on design: app loop + window + renderer drawing plain colored rects per cell state (no sprites) + input hit testing + timer shown as text or in window title
+- [x] Skeleton architecture to test and iterate on design: app loop + window + renderer drawing plain colored rects per cell state (no sprites) + input hit testing + timer shown as text or in window title
   - [x] Base game engine
   - [x] Layout struct (geometry)
   - [x] Input handling
-  - [ ] GUI
-  - [ ] Stopwatch timer
-  - [ ] Main application
+  - [x] GUI
+  - [x] Stopwatch timer
+  - [x] Main application
 - [ ] Complete `engine` functionality with TDD
 - [ ] **update later**
