@@ -8,3 +8,7 @@
 - test coverage?
 - global setup for `std::source_location` in throws
 - Revisit input. Test suite has too much going on.
+- RAII wrapper for SDL
+- clang-tidy: readability-inconsistent-declaration-parameter-name
+- When i add a new surface, i need to update `art/`, `gui.hpp`, and `gui.cpp`.
+- Learn concept in `draw.cpp`
