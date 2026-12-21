@@ -17,7 +17,6 @@ namespace
 constexpr LayoutStyle STYLE{
     .divider_width = 20,
     .header_height_pct = 10.0,
-    .reset_button_cell_span = 1.5,
 };
 
 SDL_FPoint center(const SDL_Rect rect)
@@ -73,7 +72,7 @@ protected:
   // targets and buttons that start a press on down and complete a gesture on up
   const std::array<Target, 2> press_targets = {
       Target{.name = "cell", .rect = layout.cell_rect(cell_pos), .target = cell_pos},
-      Target{.name = "reset", .rect = layout.reset_button_rect, .target = ResetButton{}},
+      Target{.name = "reset", .rect = layout.header_rects.reset_button, .target = ResetButton{}},
   };
   const std::array<NamedButton, 2> press_buttons = {
       NamedButton{"left", SDL_BUTTON_LEFT},
@@ -146,7 +145,7 @@ TEST_F(InputTest, MouseDownRightOnCellFlags)
 
 TEST_F(InputTest, MouseDownRightOnResetButtonDoesNothing)
 {
-  const SDL_FPoint p = center(layout.reset_button_rect);
+  const SDL_FPoint p = center(layout.header_rects.reset_button);
   const SDL_Event event = mouse_down_event(p, SDL_BUTTON_RIGHT);
 
   pressed = input::Press{ResetButton{}, SDL_BUTTON_LEFT};
@@ -273,14 +272,14 @@ TEST_F(InputTest, MouseUpOnPressedTargetCompletesAction)
       },
       Case{
           .name = "left on reset",
-          .rect = layout.reset_button_rect,
+          .rect = layout.header_rects.reset_button,
           .target = ResetButton{},
           .button = SDL_BUTTON_LEFT,
           .expected = input::action::Reset{},
       },
       Case{
           .name = "middle on reset",
-          .rect = layout.reset_button_rect,
+          .rect = layout.header_rects.reset_button,
           .target = ResetButton{},
           .button = SDL_BUTTON_MIDDLE,
           .expected = std::nullopt,

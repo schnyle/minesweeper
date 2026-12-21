@@ -6,6 +6,9 @@
 
 #include "engine/engine.hpp"
 
+// digits shown by each of the mine counter and timer
+inline constexpr int COUNTER_DIGIT_COUNT = 3;
+
 struct ResetButton
 {
   bool operator==(const ResetButton &) const = default;
@@ -29,7 +32,14 @@ struct LayoutStyle
 {
   int divider_width;
   double header_height_pct;
-  double reset_button_cell_span;
+};
+
+struct HeaderRects
+{
+  SDL_Rect header;
+  SDL_Rect mine_counter;
+  SDL_Rect reset_button;
+  SDL_Rect timer;
 };
 
 struct DividerRects
@@ -47,10 +57,9 @@ struct Layout
 
   int cell_width;
   SDL_Rect window_rect;
-  SDL_Rect header_rect;
-  SDL_Rect reset_button_rect;
   SDL_Rect body_rect;
   SDL_Rect grid_rect;
+  HeaderRects header_rects;
   DividerRects divider_rects;
 
   // TODO: make point by value?

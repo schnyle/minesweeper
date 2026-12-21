@@ -1,0 +1,129 @@
+#include "gui/renderer.hpp"
+#include "engine/engine.hpp"
+#include "gui/art/counter_glyph.hpp"
+#include "gui/input.hpp"
+#include "gui/layout.hpp"
+#include "gui/sdl_raii.hpp"
+
+#include <SDL3/SDL_rect.h>
+#include <SDL3/SDL_render.h>
+#include <algorithm>
+#include <cstdlib>
+#include <optional>
+#include <utility>
+#include <variant>
+
+namespace
+{
+struct CounterGlyphs
+{
+  CounterGlyph hundreds; // may be MINUS to represent negative number
+  CounterGlyph tens;
+  CounterGlyph ones;
+};
+
+CounterGlyphs int_to_counter_glyphs(int value)
+{
+  value = std::clamp(value, -99, 999);
+  const int magnitude = std::abs(value);
+  const auto digit = [](const int d) { return static_cast<CounterGlyph>(d); };
+
+  return {
+      .hundreds = value < 0 ? CounterGlyph::MINUS : digit(magnitude / 100),
+      .tens = digit(magnitude / 10 % 10),
+      .ones = digit(magnitude % 10),
+  };
+}
+} // namespace
+
+Renderer::Renderer(SDL_Window *window, const Layout &layout)
+    : renderer_(sdl_init<RendererPtr>(SDL_CreateRenderer(window, nullptr))), layout_(layout),
+      textures_{renderer_.get(), layout}
+{
+}
+
+void Renderer::render(const Engine &engine, std::optional<input::Press> pressed, std::optional<int> elapsed_seconds)
+    const
+{
+  render_frame();
+  render_header(pressed, elapsed_seconds);
+  render_cells(engine, pressed);
+  SDL_RenderPresent(renderer_.get());
+}
+
+void Renderer::render_frame() const
+{
+  SDL_FRect window_frect;
+  SDL_RectToFRect(&layout_.window_rect, &window_frect);
+  SDL_RenderTexture(renderer_.get(), textures_.frame.get(), nullptr, &window_frect);
+}
+
+void Renderer::render_header(std::optional<input::Press> pressed, std::optional<int> elapsed_seconds) const
+{
+  // mine counter
+  const int remaining_mines = -48;
+  render_counter(layout_.header_rects.mine_counter, remaining_mines);
+
+  // reset button
+  SDL_FRect reset_button_frect;
+  SDL_RectToFRect(&layout_.header_rects.reset_button, &reset_button_frect);
+  SDL_Texture *face_texture = textures_.face_smile.get();
+  if (pressed.has_value() && std::holds_alternative<ResetButton>(pressed->target))
+  {
+    face_texture = textures_.pressed_face.get();
+  }
+  SDL_RenderTexture(renderer_.get(), face_texture, nullptr, &reset_button_frect);
+
+  // timer
+  render_counter(layout_.header_rects.timer, elapsed_seconds.value_or(0));
+}
+
+void Renderer::render_cells(const Engine &engine, std::optional<input::Press> pressed) const
+{
+  for (int r = 0; r < engine.row_count(); ++r)
+  {
+    for (int c = 0; c < engine.col_count(); ++c)
+    {
+      const SDL_Rect cell_rect = layout_.cell_rect({.row = r, .col = c});
+      SDL_FRect dest{};
+      SDL_RectToFRect(&cell_rect, &dest);
+
+      using enum Engine::GameCellState;
+      switch (engine.game_cell({.row = r, .col = c}).state)
+      {
+      case Flagged:
+      {
+        SDL_RenderTexture(renderer_.get(), textures_.flagged.get(), nullptr, &dest);
+        break;
+      }
+      case Hidden:
+      {
+        const auto *pressed_cell = pressed ? std::get_if<CellPosition>(&pressed->target) : nullptr;
+        const bool is_pressed = (pressed_cell != nullptr) && *pressed_cell == CellPosition{.row = r, .col = c};
+        SDL_RenderTexture(
+            renderer_.get(), is_pressed ? textures_.revealed.get() : textures_.hidden.get(), nullptr, &dest);
+        break;
+      }
+      case Revealed:
+      {
+        SDL_RenderTexture(renderer_.get(), textures_.revealed.get(), nullptr, &dest);
+        break;
+      }
+      }
+    }
+  }
+}
+
+void Renderer::render_counter(const SDL_Rect &rect, const int value) const
+{
+  SDL_FRect dest{};
+  SDL_RectToFRect(&rect, &dest);
+  dest.w /= COUNTER_DIGIT_COUNT;
+
+  const auto [hundreds, tens, ones] = int_to_counter_glyphs(value);
+  for (const auto glyph : {hundreds, tens, ones})
+  {
+    SDL_RenderTexture(renderer_.get(), textures_.counter_digits[std::to_underlying(glyph)].get(), nullptr, &dest);
+    dest.x += dest.w;
+  }
+}

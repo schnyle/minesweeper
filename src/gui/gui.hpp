@@ -7,12 +7,14 @@
 #include "engine/engine.hpp"
 #include "gui/input.hpp"
 #include "gui/layout.hpp"
+#include "gui/renderer.hpp"
+#include "gui/sdl_raii.hpp"
 
 class Gui
 {
 public:
   Gui(WindowSizePixels window_size, LayoutStyle layout_style, const Engine &engine);
-  ~Gui();
+  ~Gui() = default;
 
   Gui(const Gui &) = delete;
   Gui &operator=(const Gui &) = delete;
@@ -25,8 +27,9 @@ public:
   std::optional<input::Action> handle_event(const SDL_Event &event);
 
 private:
-  SDL_Window *window_ = nullptr;
-  SDL_Renderer *renderer_ = nullptr;
-  Layout layout_;
+  SdlSubSystem sdl_sub_system_{SDL_INIT_VIDEO};
+  WindowPtr window_;
   std::optional<input::Press> pressed_ = std::nullopt;
+  Layout layout_;
+  Renderer renderer_;
 };

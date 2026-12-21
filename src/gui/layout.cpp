@@ -50,20 +50,47 @@ SDL_Rect _window_rect(WindowSizePixels window_size)
   };
 }
 
-SDL_Rect _header_rect(WindowSizePixels window_size, LayoutStyle style)
+HeaderRects _header_rects(WindowSizePixels window_size, LayoutStyle style)
 {
-  return SDL_Rect{
+
+  const SDL_Rect header_rect = SDL_Rect{
       .x = style.divider_width,
       .y = style.divider_width,
       .w = window_size.width - (2 * style.divider_width),
       .h = static_cast<int>(window_size.height * style.header_height_pct / 100.0),
   };
-}
 
-SDL_Rect _reset_button(SDL_Rect header_rect, int cell_width, LayoutStyle style)
-{
-  const int reset_size = std::min(static_cast<int>(cell_width * style.reset_button_cell_span), header_rect.h);
-  return _centered_in(header_rect, reset_size, reset_size);
+  static constexpr double HEADER_ELEMENTS_HEIGHT_RATIO = 0.7;
+  const int component_height = static_cast<int>(header_rect.h * HEADER_ELEMENTS_HEIGHT_RATIO);
+
+  // sized from a whole-pixel digit width, so the digits fill the counter exactly
+  const int digit_width = component_height * 2 / COUNTER_DIGIT_COUNT;
+  const int counter_component_width = digit_width * COUNTER_DIGIT_COUNT;
+
+  const int margin = (header_rect.h - component_height) / 2;
+
+  const SDL_Rect mine_counter_rect = SDL_Rect{
+      .x = header_rect.x + margin,
+      .y = header_rect.y + margin,
+      .w = counter_component_width,
+      .h = component_height,
+  };
+
+  const SDL_Rect reset_button_rect = _centered_in(header_rect, component_height, component_height);
+
+  const SDL_Rect timer_rect = SDL_Rect{
+      .x = header_rect.x + header_rect.w - margin - counter_component_width,
+      .y = header_rect.y + margin,
+      .w = counter_component_width,
+      .h = component_height,
+  };
+
+  return HeaderRects{
+      .header = header_rect,
+      .mine_counter = mine_counter_rect,
+      .reset_button = reset_button_rect,
+      .timer = timer_rect,
+  };
 }
 
 DividerRects _divider_rects(WindowSizePixels window_size, int header_bottom, LayoutStyle style)
@@ -97,14 +124,13 @@ Layout::Layout(WindowSizePixels window_size, GridSize grid_size, LayoutStyle sty
   const auto [rows, cols] = grid_size;
 
   window_rect = _window_rect(window_size);
-  header_rect = _header_rect(window_size, style);
-  const int header_bottom = header_rect.y + header_rect.h;
+  header_rects = _header_rects(window_size, style);
+  const int header_bottom = header_rects.header.y + header_rects.header.h;
 
   divider_rects = _divider_rects(window_size, header_bottom, style);
-  body_rect = _body_rect(window_rect, header_rect, style);
+  body_rect = _body_rect(window_rect, header_rects.header, style);
   cell_width = std::min(body_rect.w / cols, body_rect.h / rows);
   grid_rect = _centered_in(body_rect, cols * cell_width, rows * cell_width);
-  reset_button_rect = _reset_button(header_rect, cell_width, style);
 }
 
 std::optional<CellPosition> Layout::cell_at(const SDL_Point &point) const
@@ -140,7 +166,7 @@ SDL_Rect Layout::cell_rect(const CellPosition position) const
 
 std::optional<HitTarget> Layout::hit_test(const SDL_Point &point) const
 {
-  if (SDL_PointInRect(&point, &reset_button_rect))
+  if (SDL_PointInRect(&point, &header_rects.reset_button))
   {
     return ResetButton{};
   }

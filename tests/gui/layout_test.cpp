@@ -16,7 +16,6 @@ namespace
 constexpr LayoutStyle STYLE{
     .divider_width = 20,
     .header_height_pct = 10.0,
-    .reset_button_cell_span = 1.5,
 };
 
 struct NamedRect
@@ -75,13 +74,14 @@ TEST(LayoutTest, HeaderIsCenteredHorizontally)
   for_each_layout(
       [](const Layout &layout)
       {
-        const int left = layout.header_rect.x - layout.window_rect.x;
-        const int right = (layout.window_rect.x + layout.window_rect.w) - (layout.header_rect.x + layout.header_rect.w);
+        const int left = layout.header_rects.header.x - layout.window_rect.x;
+        const int right = (layout.window_rect.x + layout.window_rect.w) -
+                          (layout.header_rects.header.x + layout.header_rects.header.w);
 
         EXPECT_EQ(left, right);
         EXPECT_EQ(left, STYLE.divider_width);
         EXPECT_EQ(right, STYLE.divider_width);
-        EXPECT_EQ(left + layout.header_rect.w + right, layout.window_rect.w);
+        EXPECT_EQ(left + layout.header_rects.header.w + right, layout.window_rect.w);
       });
 }
 
@@ -118,7 +118,7 @@ TEST(LayoutTest, RectsAreDisjoint)
   for_each_layout(
       [](const Layout &layout)
       {
-        const NamedRect header{.name = "header rect", .rect = layout.header_rect};
+        const NamedRect header{.name = "header rect", .rect = layout.header_rects.header};
         const NamedRect body{.name = "body rect", .rect = layout.body_rect};
         const std::array regions{header, body};
         const std::array dividers{
@@ -138,6 +138,92 @@ TEST(LayoutTest, RectsAreDisjoint)
         // header and game rect do not overlap
         EXPECT_FALSE(SDL_HasRectIntersection(&header.rect, &body.rect))
             << to_string(header) << " overlaps " << to_string(body);
+      });
+}
+
+// header elements
+
+TEST(LayoutTest, HeaderElementsAreInsideHeader)
+{
+  for_each_layout(
+      [](const Layout &layout)
+      {
+        const NamedRect header{.name = "header rect", .rect = layout.header_rects.header};
+        const std::array elements{
+            NamedRect{.name = "mine counter", .rect = layout.header_rects.mine_counter},
+            NamedRect{.name = "reset button", .rect = layout.header_rects.reset_button},
+            NamedRect{.name = "timer", .rect = layout.header_rects.timer},
+        };
+
+        for (const auto &element : elements)
+        {
+          SDL_Rect overlap{};
+          EXPECT_TRUE(SDL_GetRectIntersection(&header.rect, &element.rect, &overlap));
+          EXPECT_TRUE(SDL_RectsEqual(&overlap, &element.rect))
+              << to_string(element) << " extends outside " << to_string(header);
+        }
+      });
+}
+
+TEST(LayoutTest, HeaderElementsAreVerticallyAligned)
+{
+  for_each_layout(
+      [](const Layout &layout)
+      {
+        const auto &[header, mine_counter, reset_button, timer] = layout.header_rects;
+
+        EXPECT_EQ(mine_counter.y, reset_button.y);
+        EXPECT_EQ(timer.y, reset_button.y);
+        EXPECT_EQ(mine_counter.h, reset_button.h);
+        EXPECT_EQ(timer.h, reset_button.h);
+      });
+}
+
+TEST(LayoutTest, MineCounterAndTimerAreMirrored)
+{
+  for_each_layout(
+      [](const Layout &layout)
+      {
+        const auto &[header, mine_counter, reset_button, timer] = layout.header_rects;
+        const int left = mine_counter.x - header.x;
+        const int right = (header.x + header.w) - (timer.x + timer.w);
+
+        EXPECT_EQ(left, right);
+        EXPECT_EQ(mine_counter.w, timer.w);
+      });
+}
+
+TEST(LayoutTest, CounterWidthsFitThreeEqualDigits)
+{
+  for_each_layout(
+      [](const Layout &layout)
+      {
+        EXPECT_EQ(layout.header_rects.mine_counter.w % 3, 0);
+        EXPECT_EQ(layout.header_rects.timer.w % 3, 0);
+      });
+}
+
+TEST(LayoutTest, HeaderElementsAreDisjoint)
+{
+  for_each_layout(
+      [](const Layout &layout)
+      {
+        // elements scale with window height, so they can overlap in tall, narrow windows
+        if (layout.window_rect.w < layout.window_rect.h)
+        {
+          return;
+        }
+
+        const NamedRect mine_counter{.name = "mine counter", .rect = layout.header_rects.mine_counter};
+        const NamedRect reset_button{.name = "reset button", .rect = layout.header_rects.reset_button};
+        const NamedRect timer{.name = "timer", .rect = layout.header_rects.timer};
+
+        EXPECT_FALSE(SDL_HasRectIntersection(&mine_counter.rect, &reset_button.rect))
+            << to_string(mine_counter) << " overlaps " << to_string(reset_button);
+        EXPECT_FALSE(SDL_HasRectIntersection(&reset_button.rect, &timer.rect))
+            << to_string(reset_button) << " overlaps " << to_string(timer);
+        EXPECT_FALSE(SDL_HasRectIntersection(&mine_counter.rect, &timer.rect))
+            << to_string(mine_counter) << " overlaps " << to_string(timer);
       });
 }
 
@@ -259,7 +345,7 @@ protected:
 
 TEST_F(HitTestTest, ResetButtonHit)
 {
-  const SDL_Rect &b = layout.reset_button_rect;
+  const SDL_Rect &b = layout.header_rects.reset_button;
   const int left = b.x;
   const int top = b.y;
   const int right = b.x + b.w;
@@ -272,7 +358,7 @@ TEST_F(HitTestTest, ResetButtonHit)
 
 TEST_F(HitTestTest, JustOutsideResetButtonMisses)
 {
-  const SDL_Rect &b = layout.reset_button_rect;
+  const SDL_Rect &b = layout.header_rects.reset_button;
   const int left = b.x;
   const int top = b.y;
   const int right = b.x + b.w - 1;
@@ -293,4 +379,12 @@ TEST_F(HitTestTest, JustOutsideResetButtonMisses)
   // bottom right
   EXPECT_EQ(layout.hit_test({.x = right + 1, .y = bottom}), std::nullopt);
   EXPECT_EQ(layout.hit_test({.x = right, .y = bottom + 1}), std::nullopt);
+}
+
+TEST_F(HitTestTest, MineCounterAndTimerAreNotTargets)
+{
+  for (const SDL_Rect &rect : {layout.header_rects.mine_counter, layout.header_rects.timer})
+  {
+    EXPECT_EQ(layout.hit_test({.x = rect.x + (rect.w / 2), .y = rect.y + (rect.h / 2)}), std::nullopt);
+  }
 }

@@ -16,10 +16,13 @@ void App::run()
     SDL_Event event;
     if (SDL_WaitEventTimeout(&event, until_next_timer_tick()))
     {
-      if (auto action = gui_.handle_event(event))
+      do
       {
-        handle_action(*action);
-      }
+        if (auto action = gui_.handle_event(event))
+        {
+          handle_action(*action);
+        }
+      } while (SDL_PollEvent(&event));
     };
 
     sync_timer();
