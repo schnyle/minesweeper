@@ -9,7 +9,7 @@ ColumnLimit: 120
 BinPackArguments: false
 BinPackParameters: false
 AllowAllParametersOfDeclarationOnNextLine: false
-AlignAfterOpenBracket: AlwaysBreak
+AlignAfterOpenBracket: BlockIndent
 IndentWidth: 2
 
 # Brace wrapping configuration
@@ -46,4 +46,6 @@ PenaltyBreakComment: 100
 PenaltyBreakFirstLessLess: 100
 PenaltyBreakString: 100
 PenaltyExcessCharacter: 100
-PenaltyReturnTypeOnItsOwnLine: 100
+PenaltyReturnTypeOnItsOwnLine: 1000
+
+RemoveSemicolon: true

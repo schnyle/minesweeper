@@ -23,3 +23,7 @@ fresh:
 	$(MAKE) clean
 	$(MAKE) build
 
+
+# ctest --test-dir build -N -R GridTest
+# ./build/tests/grid_test --gtest_list_tests
+# cmake --build build --target grid_test && ctest --test-dir build -R GridTest --output-on-failure
