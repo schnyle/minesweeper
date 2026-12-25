@@ -1,6 +1,7 @@
 #pragma once
 
 #include <format>
+#include <ranges>
 #include <stdexcept>
 #include <vector>
 
@@ -22,6 +23,10 @@ public:
 
   [[nodiscard]] int rows() const { return rows_; }
   [[nodiscard]] int cols() const { return cols_; }
+  [[nodiscard]] bool in_bounds(const int row, const int col) const
+  {
+    return (0 <= row && row < rows() && 0 <= col && col < cols());
+  }
 
   // Return the underlying container's element reference type instead of a plain reference (T&). Booleans are stored
   // bit-packed, so a std::vector<bool>'s elements are accessed through a proxy, not a bool&.
@@ -31,6 +36,19 @@ public:
   [[nodiscard]] auto begin(this auto &self) { return self.data_.begin(); }
   [[nodiscard]] auto end(this auto &self) { return self.data_.end(); }
 
+  [[nodiscard]] auto neighbors(const int row, const int col) const
+  {
+    using namespace std::views;
+
+    const auto is_neighbor = [this, row, col](const auto &pos)
+    {
+      const auto &[r, c] = pos;
+      return in_bounds(r, c) && !(r == row && c == col);
+    };
+
+    return cartesian_product(iota(row - 1, row + 2), iota(col - 1, col + 2)) | filter(is_neighbor);
+  }
+
 private:
   int rows_;
   int cols_;
@@ -38,7 +56,7 @@ private:
 
   decltype(auto) at_impl(this auto &self, const int row, const int col)
   {
-    if (row < 0 || self.rows_ <= row || col < 0 || self.cols_ <= col)
+    if (!self.in_bounds(row, col))
     {
       throw std::out_of_range(
           std::format(

@@ -9,14 +9,14 @@
 class App
 {
 public:
-  App(WindowSizePixels window_size, GridSize grid_size, LayoutStyle layout_style);
+  App(WindowSizePixels window_size, GridSize grid_size, LayoutStyle layout_style, int num_mines);
 
   void run();
 
 private:
   static constexpr std::chrono::milliseconds IDLE_WAKE{1000};
-
   Engine engine_;
+
   Gui gui_;
   Timer timer_;
 

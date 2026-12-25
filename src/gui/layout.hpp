@@ -4,14 +4,19 @@
 #include <optional>
 #include <variant>
 
-#include "engine/engine.hpp"
-
 // digits shown by each of the mine counter and timer
 inline constexpr int COUNTER_DIGIT_COUNT = 3;
 
 struct ResetButton
 {
   bool operator==(const ResetButton &) const = default;
+};
+
+struct CellPosition
+{
+  int row, col;
+
+  bool operator==(const CellPosition &) const = default;
 };
 
 using HitTarget = std::variant<CellPosition, ResetButton>;

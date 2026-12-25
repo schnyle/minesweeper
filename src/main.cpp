@@ -11,12 +11,15 @@ static constexpr LayoutStyle LAYOUT_STYLE{
     .divider_width = 20,
     .header_height_pct = 10.0,
 };
+static constexpr double MINE_FREQUENCY = 0.3;
+
+const int number_of_mines = static_cast<int>((GRID_SIZE.rows * GRID_SIZE.cols) * MINE_FREQUENCY);
 
 int main()
 {
   try
   {
-    App app(WINDOW_SIZE, GRID_SIZE, LAYOUT_STYLE);
+    App app(WINDOW_SIZE, GRID_SIZE, LAYOUT_STYLE, number_of_mines);
     app.run();
   }
   catch (const std::exception &e)

@@ -16,3 +16,5 @@
 - Move all "tuning" draw variables somewhere consolidated (part of config)
 - Remove leading underscores
 - clang-tidy remove trailing `;`?
+
+- maybe: on win, flag all remaining unflagged mines?
