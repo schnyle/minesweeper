@@ -42,12 +42,18 @@ Renderer::Renderer(SDL_Window *window, const Layout &layout)
 {
 }
 
-void Renderer::render(const Engine &engine, std::optional<input::Press> pressed, std::optional<int> elapsed_seconds)
-    const
+void Renderer::render(const Engine &engine, std::optional<input::Press> pressed, std::optional<int> elapsed_seconds) const
 {
   render_frame();
-  render_header(pressed, elapsed_seconds);
-  render_cells(engine, pressed);
+  render_header(engine, pressed, elapsed_seconds);
+
+  for (int r = 0; r < engine.rows(); ++r)
+  {
+    for (int c = 0; c < engine.cols(); ++c)
+    {
+      render_game_cell(engine, r, c, pressed);
+    }
+  };
   SDL_RenderPresent(renderer_.get());
 }
 
@@ -58,11 +64,14 @@ void Renderer::render_frame() const
   SDL_RenderTexture(renderer_.get(), textures_.frame.get(), nullptr, &window_frect);
 }
 
-void Renderer::render_header(std::optional<input::Press> pressed, std::optional<int> elapsed_seconds) const
+void Renderer::render_header(
+    const Engine &engine,
+    std::optional<input::Press> pressed,
+    std::optional<int> elapsed_seconds
+) const
 {
   // mine counter
-  const int remaining_mines = -48;
-  render_counter(layout_.header_rects.mine_counter, remaining_mines);
+  render_counter(layout_.header_rects.mine_counter, engine.mines() - engine.num_flags_placed());
 
   // reset button
   SDL_FRect reset_button_frect;
@@ -72,45 +81,87 @@ void Renderer::render_header(std::optional<input::Press> pressed, std::optional<
   {
     face_texture = textures_.pressed_face.get();
   }
+  if (engine.status() == Engine::Status::Won)
+  {
+    face_texture = textures_.face_cool.get();
+  }
+  if (engine.status() == Engine::Status::Lost)
+  {
+    face_texture = textures_.face_dead.get();
+  }
   SDL_RenderTexture(renderer_.get(), face_texture, nullptr, &reset_button_frect);
 
   // timer
   render_counter(layout_.header_rects.timer, elapsed_seconds.value_or(0));
 }
 
-void Renderer::render_cells(const Engine &engine, std::optional<input::Press> pressed) const
+void Renderer::render_game_cell(const Engine &engine, const int r, const int c, std::optional<input::Press> pressed) const
 {
-  for (int r = 0; r < engine.row_count(); ++r)
-  {
-    for (int c = 0; c < engine.col_count(); ++c)
-    {
-      const SDL_Rect cell_rect = layout_.cell_rect({.row = r, .col = c});
-      SDL_FRect dest{};
-      SDL_RectToFRect(&cell_rect, &dest);
+  const SDL_Rect cell_rect = layout_.cell_rect({.row = r, .col = c});
+  SDL_FRect dest{};
+  SDL_RectToFRect(&cell_rect, &dest);
 
-      using enum Engine::GameCellState;
-      switch (engine.game_cell({.row = r, .col = c}).state)
+  using enum Engine::Cell::State;
+  const Engine::Cell cell = engine.cell(r, c);
+  switch (cell.state)
+  {
+  case Flagged:
+  {
+    if (engine.status() == Engine::Status::Lost && !engine.cell(r, c).is_mine)
+    {
+      SDL_RenderTexture(renderer_.get(), textures_.crossed_mine.get(), nullptr, &dest);
+    }
+    else
+    {
+      SDL_RenderTexture(renderer_.get(), textures_.flagged.get(), nullptr, &dest);
+    }
+    break;
+  }
+  case Hidden:
+  {
+    if (cell.is_mine && (engine.status() == Engine::Status::Lost || engine.status() == Engine::Status::Won))
+    {
+
+      SDL_RenderTexture(renderer_.get(), textures_.mine.get(), nullptr, &dest);
+    }
+    else
+    {
+      const auto *pressed_cell = pressed ? std::get_if<CellPosition>(&pressed->target) : nullptr;
+      const bool is_pressed = (pressed_cell != nullptr) && *pressed_cell == CellPosition{.row = r, .col = c};
+      SDL_RenderTexture(
+          renderer_.get(), is_pressed ? textures_.revealed.get() : textures_.hidden.get(), nullptr, &dest
+      );
+    }
+    break;
+  }
+  case Revealed:
+  {
+    if (cell.is_mine)
+    {
+      if (engine.status() == Engine::Status::Lost)
       {
-      case Flagged:
-      {
-        SDL_RenderTexture(renderer_.get(), textures_.flagged.get(), nullptr, &dest);
-        break;
+        SDL_RenderTexture(renderer_.get(), textures_.exploded_mine.get(), nullptr, &dest);
       }
-      case Hidden:
+      else
       {
-        const auto *pressed_cell = pressed ? std::get_if<CellPosition>(&pressed->target) : nullptr;
-        const bool is_pressed = (pressed_cell != nullptr) && *pressed_cell == CellPosition{.row = r, .col = c};
-        SDL_RenderTexture(
-            renderer_.get(), is_pressed ? textures_.revealed.get() : textures_.hidden.get(), nullptr, &dest);
-        break;
-      }
-      case Revealed:
-      {
-        SDL_RenderTexture(renderer_.get(), textures_.revealed.get(), nullptr, &dest);
-        break;
-      }
+
+        SDL_RenderTexture(renderer_.get(), textures_.mine.get(), nullptr, &dest);
       }
     }
+    else
+    {
+      const int num_adjacent_mines = cell.num_adjacent_mines;
+      if (num_adjacent_mines == 0)
+      {
+        SDL_RenderTexture(renderer_.get(), textures_.revealed.get(), nullptr, &dest);
+      }
+      else
+      {
+        SDL_RenderTexture(renderer_.get(), textures_.cell_digits[num_adjacent_mines - 1].get(), nullptr, &dest);
+      }
+    }
+    break;
+  }
   }
 }
 

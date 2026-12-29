@@ -84,6 +84,42 @@ TYPED_TEST(GridTest, ThrowsOutOfRangeOnInvalidAccess)
   EXPECT_THROW((void)g.at(rows - 1, cols), std::out_of_range);
 }
 
+TYPED_TEST(GridTest, ReportsWhetherRowColIsInBounds)
+{
+  const int rows = 2;
+  const int cols = 3;
+
+  Grid<TypeParam> g(rows, cols);
+
+  // row -1
+  EXPECT_FALSE(g.in_bounds(-1, -1));
+  EXPECT_FALSE(g.in_bounds(-1, 0));
+  EXPECT_FALSE(g.in_bounds(-1, 1));
+  EXPECT_FALSE(g.in_bounds(-1, 2));
+  EXPECT_FALSE(g.in_bounds(-1, 3));
+
+  // row 0
+  EXPECT_FALSE(g.in_bounds(0, -1));
+  EXPECT_TRUE(g.in_bounds(0, 0));
+  EXPECT_TRUE(g.in_bounds(0, 1));
+  EXPECT_TRUE(g.in_bounds(0, 2));
+  EXPECT_FALSE(g.in_bounds(0, 3));
+
+  // row 1
+  EXPECT_FALSE(g.in_bounds(1, -1));
+  EXPECT_TRUE(g.in_bounds(1, 0));
+  EXPECT_TRUE(g.in_bounds(1, 1));
+  EXPECT_TRUE(g.in_bounds(1, 2));
+  EXPECT_FALSE(g.in_bounds(1, 3));
+
+  // row 2
+  EXPECT_FALSE(g.in_bounds(2, -1));
+  EXPECT_FALSE(g.in_bounds(2, 0));
+  EXPECT_FALSE(g.in_bounds(2, 1));
+  EXPECT_FALSE(g.in_bounds(2, 2));
+  EXPECT_FALSE(g.in_bounds(2, 3));
+}
+
 TEST(GridTest, IterationProducesValuesInRowMajorOrder)
 {
   const int rows = 3;
@@ -128,6 +164,35 @@ TEST(GridTest, IterationWritesAreReadBack)
       EXPECT_EQ(g.at(r, c), expected++);
     }
   }
+}
+
+TYPED_TEST(GridTest, NeighborsOfCenterCellAreAllEightSurroundingCells)
+{
+  const Grid<TypeParam> g(4, 5);
+  const std::vector<std::tuple<int, int>> expected{
+      {0, 1},
+      {0, 2},
+      {0, 3},
+      {1, 1},
+      {1, 3},
+      {2, 1},
+      {2, 2},
+      {2, 3},
+  };
+
+  EXPECT_EQ(g.neighbors(1, 2) | std::ranges::to<std::vector>(), expected);
+}
+
+TYPED_TEST(GridTest, NeighborsProducesAdjacentCellsCorner)
+{
+  const Grid<TypeParam> g(4, 5);
+  const std::vector<std::tuple<int, int>> expected{
+      {0, 1},
+      {1, 0},
+      {1, 1},
+  };
+
+  EXPECT_EQ(g.neighbors(0, 0) | std::ranges::to<std::vector>(), expected);
 }
 
 // const access

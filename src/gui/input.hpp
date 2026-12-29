@@ -4,7 +4,6 @@
 #include <optional>
 #include <variant>
 
-#include "engine/engine.hpp"
 #include "gui/layout.hpp"
 
 namespace input

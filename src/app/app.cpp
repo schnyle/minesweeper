@@ -4,8 +4,13 @@
 #include "app/app.hpp"
 #include "gui/layout.hpp"
 
-App::App(WindowSizePixels window_size, GridSize grid_size, LayoutStyle layout_style)
-    : engine_{grid_size.rows, grid_size.cols}, gui_{window_size, layout_style, engine_}
+constexpr int MINEFIELD_SAFE_RADIUS = 2;
+
+App::App(WindowSizePixels window_size, GridSize grid_size, LayoutStyle layout_style, int num_mines)
+    : engine_{
+          {.rows = grid_size.rows, .cols = grid_size.cols, .mines = num_mines, .safe_radius = MINEFIELD_SAFE_RADIUS}
+      },
+      gui_{window_size, layout_style, engine_}
 {
 }
 
@@ -27,7 +32,8 @@ void App::run()
 
     sync_timer();
     const auto elapsed_seconds = timer_.elapsed().transform(
-        [](auto elapsed) { return static_cast<int>(std::chrono::floor<std::chrono::seconds>(elapsed).count()); });
+        [](auto elapsed) { return static_cast<int>(std::chrono::floor<std::chrono::seconds>(elapsed).count()); }
+    );
     gui_.render(engine_, elapsed_seconds);
   }
 }
@@ -41,15 +47,15 @@ void App::handle_action(const input::Action &action)
         using T = std::decay_t<decltype(arg)>;
         if constexpr (std::is_same_v<T, Chord>)
         {
-          engine_.chord(arg.pos);
+          engine_.chord(arg.pos.row, arg.pos.col);
         }
         else if constexpr (std::is_same_v<T, Flag>)
         {
-          engine_.flag(arg.pos);
+          engine_.flag(arg.pos.row, arg.pos.col);
         }
         else if constexpr (std::is_same_v<T, Reveal>)
         {
-          engine_.reveal(arg.pos);
+          engine_.reveal(arg.pos.row, arg.pos.col);
         }
         else if constexpr (std::is_same_v<T, Reset>)
         {
@@ -65,7 +71,8 @@ void App::handle_action(const input::Action &action)
           static_assert(false, "unhandled action");
         }
       },
-      action);
+      action
+  );
 }
 
 void App::sync_timer()

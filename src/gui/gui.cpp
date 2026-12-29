@@ -12,14 +12,14 @@
 
 Gui::Gui(WindowSizePixels window_size, LayoutStyle layout_style, const Engine &engine)
     : window_(sdl_init<WindowPtr>(SDL_CreateWindow("minesweeper", window_size.width, window_size.height, 0))),
-      layout_{window_size, {.rows = engine.row_count(), .cols = engine.col_count()}, layout_style},
+      layout_{window_size, {.rows = engine.rows(), .cols = engine.cols()}, layout_style},
       renderer_{window_.get(), layout_}
 {
 }
 
-void Gui::render(const Engine &engine, std::optional<int> elapsed) { renderer_.render(engine, pressed_, elapsed); };
+void Gui::render(const Engine &engine, std::optional<int> elapsed) { renderer_.render(engine, pressed_, elapsed); }
 
 std::optional<input::Action> Gui::handle_event(const SDL_Event &event)
 {
   return input::to_action(event, layout_, pressed_);
-};
+}

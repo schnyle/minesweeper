@@ -1,22 +1,22 @@
 #pragma once
 
-#include <format>
+#include <cstdint>
 #include <iosfwd>
-#include <mdspan>
-#include <source_location>
-#include <stdexcept>
-#include <vector>
+#include <random>
 
-struct CellPosition
-{
-  int row, col;
-
-  bool operator==(const CellPosition &) const = default;
-};
+#include "grid.hpp"
 
 class Engine
 {
 public:
+  struct Config
+  {
+    int rows;
+    int cols;
+    int mines;
+    int safe_radius = 1;
+  };
+
   enum class Status : uint8_t
   {
     NotStarted,
@@ -24,59 +24,71 @@ public:
     Won,
     Lost,
   };
-  friend std::ostream &operator<<(std::ostream &os, Status status);
 
-  enum class GameCellState : uint8_t
+  struct Cell
   {
-    Flagged,
-    Hidden,
-    Revealed,
-  };
-  friend std::ostream &operator<<(std::ostream &os, GameCellState state);
+    enum class State : uint8_t
+    {
+      Hidden,
+      Flagged,
+      Revealed,
+    };
 
-  struct GameCell
-  {
-    bool mine = false;
-    GameCellState state = GameCellState::Hidden;
+    bool is_mine = false;
+    int num_adjacent_mines = 0;
+    State state = State::Hidden;
   };
 
-  Engine(int rows, int cols);
+  // throws std::invalid_argument on a bad config
+  explicit Engine(Config config);
+
+  // Use a given minefield instead of generating a random one. The game starts
+  // in a playing status, since the mines are already placed. Mainly for testing.
+  explicit Engine(const Grid<bool> &mines);
 
   [[nodiscard]] Status status() const { return status_; }
-  [[nodiscard]] int row_count() const { return row_count_; }
-  [[nodiscard]] int col_count() const { return col_count_; }
-  [[nodiscard]] const GameCell &
-  game_cell(CellPosition cell_position, std::source_location loc = std::source_location::current()) const;
+  [[nodiscard]] int rows() const { return cell_grid_.rows(); }
+  [[nodiscard]] int cols() const { return cell_grid_.cols(); }
+  [[nodiscard]] Cell cell(const int row, const int col) const { return cell_grid_.at(row, col); }
+  [[nodiscard]] int mines() const { return mines_; }
+  [[nodiscard]] int safe_radius() const { return safe_radius_; }
+  [[nodiscard]] int num_flags_placed() const;
 
-  void chord(CellPosition cell_position);
-  void flag(CellPosition cell_position);
-  void reveal(CellPosition cell_position);
+  // Toggles a cell between hidden and flagged. Does nothing to revealed cells.
+  void flag(int row, int col);
+
+  // Reveals a hidden cell, flood filling if it has no adjacent mines. Revealing
+  // a mine loses the game; revealing the last safe cell wins it. Does nothing
+  // to flagged or revealed cells. The first reveal starts the game and places
+  // the mines, keeping cells within safe_radius of this one clear.
+  void reveal(int row, int col);
+
+  // Reveals all unflagged neighbors of a revealed cell, flood filling where
+  // applicable, if its adjacent flag count equals its adjacent mine count.
+  // Otherwise does nothing. Flags are not checked for correctness, so a
+  // misplaced flag can reveal a mine and lose the game.
+  void chord(int row, int col);
+
+  // Starts over with all cells hidden and no mines placed. Keeps the board size,
+  // mine count and safe radius.
   void reset();
 
 private:
   Status status_ = Status::NotStarted;
-  const int row_count_;
-  const int col_count_;
-  std::vector<GameCell> cells_;
+  Grid<Cell> cell_grid_;
+  int mines_;
+  int safe_radius_;
+  std::mt19937 rng_{std::random_device{}()};
 
-  auto &game_cell_impl(
-      this auto &self,
-      const CellPosition cell_position,
-      std::source_location loc = std::source_location::current())
-  {
-    const auto [row, col] = cell_position;
-    if (row < 0 || self.row_count_ <= row || col < 0 || self.col_count_ <= col)
-    {
-      throw std::out_of_range(
-          std::format(
-              "{}:{}: (row={}, col={}) out of valid range (row=[0, {}), col=[0, {}))",
-              loc.file_name(),
-              loc.line(),
-              row,
-              col,
-              self.row_count_,
-              self.col_count_));
-    }
-    return std::mdspan(self.cells_.data(), self.row_count_, self.col_count_)[row, col];
-  }
+  [[nodiscard]] bool game_is_finished() const;
+  [[nodiscard]] Grid<bool> generate_minefield(int row_start, int col_start, std::mt19937 &rng) const;
+  [[nodiscard]] int count_adjacent_flags(int row, int col) const;
+  [[nodiscard]] int count_adjacent_mines(int row, int col) const;
+  void place_mines(const Grid<bool> &mines);
+  void flood_fill_reveal(int row, int col);
+  void update_status();
 };
+
+std::ostream &operator<<(std::ostream &os, Engine::Status status);
+
+std::ostream &operator<<(std::ostream &os, Engine::Cell::State state);

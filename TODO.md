@@ -16,3 +16,10 @@
 - Move all "tuning" draw variables somewhere consolidated (part of config)
 - Remove leading underscores
 - clang-tidy remove trailing `;`?
+- A losing chord stops partway (src/engine/engine.cpp:112)
+  - reveal does nothing once the game is lost, so neighbors after the first mine stay hidden.
+  - I confirmed this with two mines and two wrong flags: only the first mine was revealed.
+  - This contradicts the header comment, "Reveals all unflagged neighbors", and makes the result depend on iteration order.
+  - Either reveal every neighbor and then evaluate the status, or document the early stop.
+
+- maybe: on win, flag all remaining unflagged mines?
