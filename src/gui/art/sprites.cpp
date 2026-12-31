@@ -2,6 +2,7 @@
 #include "gui/art/colors.hpp"
 #include "gui/art/counter_glyph.hpp"
 #include "gui/art/draw/draw.hpp"
+#include "gui/art/draw/face.hpp"
 #include "gui/art/rect.hpp"
 #include "gui/layout.hpp"
 #include "gui/sdl_raii.hpp"
@@ -56,47 +57,6 @@ SurfacePtr make_flagged(const int size)
   SurfacePtr surface = make_surface(size, size);
   draw_raised_background(surface.get());
   draw_flag(surface.get(), scaled_rect(surface_rect(*surface), FLAG_SCALE));
-  return surface;
-}
-
-SurfacePtr make_face_smile(const int size)
-{
-  SurfacePtr surface = make_surface(size, size);
-  draw_raised_background(surface.get());
-
-  const SDL_Rect face_rect = scaled_rect(surface_rect(*surface), FACE_SCALE);
-  draw_face_smile(surface.get(), face_rect);
-  return surface;
-}
-
-SurfacePtr make_face_cool(int size)
-{
-  SurfacePtr surface = make_surface(size, size);
-  draw_raised_background(surface.get());
-
-  const SDL_Rect face_rect = scaled_rect(surface_rect(*surface), FACE_SCALE);
-  draw_face_cool(surface.get(), face_rect);
-  return surface;
-}
-
-SurfacePtr make_face_dead(int size)
-{
-  SurfacePtr surface = make_surface(size, size);
-  draw_raised_background(surface.get());
-
-  const SDL_Rect face_rect = scaled_rect(surface_rect(*surface), FACE_SCALE);
-  draw_face_dead(surface.get(), face_rect);
-  return surface;
-}
-
-SurfacePtr make_face_smile_pressed(const int size)
-{
-  SurfacePtr surface = make_surface(size, size);
-  draw_flat_background(surface.get());
-  SDL_Rect face_rect = scaled_rect(surface_rect(*surface), FACE_SCALE);
-  face_rect.x += 2;
-  face_rect.y += 2;
-  draw_face_smile(surface.get(), face_rect);
   return surface;
 }
 
@@ -160,5 +120,40 @@ SurfacePtr make_counter_digit(const int width, const int height, const CounterGl
   draw_rect(surface.get(), surface_rect(*surface), colors::BLACK);
   const SDL_Rect digit_rect = scaled_rect(surface_rect(*surface), 0.85, 0.75);
   draw_counter_digit(surface.get(), digit_rect, glyph);
+  return surface;
+}
+
+SurfacePtr make_face(const int size, const FaceExpression expression, const bool is_pressed)
+{
+  static constexpr int PRESSED_FACE_SHIFT = 2;
+
+  SurfacePtr surface = make_surface(size, size);
+
+  SDL_Rect face_rect = scaled_rect(surface_rect(*surface), FACE_SCALE);
+  if (is_pressed)
+  {
+    draw_flat_background(surface.get());
+    face_rect.x += PRESSED_FACE_SHIFT;
+    face_rect.y += PRESSED_FACE_SHIFT;
+  }
+  else
+  {
+    draw_raised_background(surface.get());
+  }
+
+  using enum FaceExpression;
+  switch (expression)
+  {
+  case Smile:
+    draw_face_smile(surface.get(), face_rect);
+    break;
+  case Cool:
+    draw_face_cool(surface.get(), face_rect);
+    break;
+  case Dead:
+    draw_face_dead(surface.get(), face_rect);
+    break;
+  }
+
   return surface;
 }

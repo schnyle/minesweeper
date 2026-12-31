@@ -73,29 +73,45 @@ void Renderer::render_header(
     std::optional<int> elapsed_seconds
 ) const
 {
-  // mine counter
   render_counter(layout_.header_rects.mine_counter, engine.mines() - engine.num_flags_placed());
+  render_reset_button(pressed, engine.status());
+  render_counter(layout_.header_rects.timer, elapsed_seconds.value_or(0));
+}
 
-  // reset button
+void Renderer::render_counter(const SDL_Rect &rect, const int value) const
+{
+  SDL_FRect dest{};
+  SDL_RectToFRect(&rect, &dest);
+  dest.w /= COUNTER_DIGIT_COUNT;
+
+  const auto [hundreds, tens, ones] = int_to_counter_glyphs(value);
+  for (const auto glyph : {hundreds, tens, ones})
+  {
+    SDL_RenderTexture(renderer_.get(), textures_.counter_digits[std::to_underlying(glyph)].get(), nullptr, &dest);
+    dest.x += dest.w;
+  }
+}
+
+void Renderer::render_reset_button(std::optional<input::Press> pressed, const Engine::Status engine_status) const
+{
   SDL_FRect reset_button_frect;
   SDL_RectToFRect(&layout_.header_rects.reset_button, &reset_button_frect);
-  SDL_Texture *face_texture = textures_.face_smile.get();
-  if (pressed.has_value() && std::holds_alternative<ResetButton>(pressed->target))
+
+  const bool is_pressed = pressed.has_value() && std::holds_alternative<ResetButton>(pressed->target);
+  SDL_Texture *face_texture = nullptr;
+  if (engine_status == Engine::Status::Won)
   {
-    face_texture = textures_.pressed_face.get();
+    face_texture = is_pressed ? textures_.faces.cool_pressed.get() : textures_.faces.cool_raised.get();
   }
-  if (engine.status() == Engine::Status::Won)
+  else if (engine_status == Engine::Status::Lost)
   {
-    face_texture = textures_.face_cool.get();
+    face_texture = is_pressed ? textures_.faces.dead_pressed.get() : textures_.faces.dead_raised.get();
   }
-  if (engine.status() == Engine::Status::Lost)
+  else
   {
-    face_texture = textures_.face_dead.get();
+    face_texture = is_pressed ? textures_.faces.smile_pressed.get() : textures_.faces.smile_raised.get();
   }
   SDL_RenderTexture(renderer_.get(), face_texture, nullptr, &reset_button_frect);
-
-  // timer
-  render_counter(layout_.header_rects.timer, elapsed_seconds.value_or(0));
 }
 
 namespace
@@ -178,18 +194,4 @@ void Renderer::render_game_cell(const Engine &engine, const int r, const int c, 
   }
 
   SDL_RenderTexture(renderer_.get(), texture, nullptr, &dest);
-}
-
-void Renderer::render_counter(const SDL_Rect &rect, const int value) const
-{
-  SDL_FRect dest{};
-  SDL_RectToFRect(&rect, &dest);
-  dest.w /= COUNTER_DIGIT_COUNT;
-
-  const auto [hundreds, tens, ones] = int_to_counter_glyphs(value);
-  for (const auto glyph : {hundreds, tens, ones})
-  {
-    SDL_RenderTexture(renderer_.get(), textures_.counter_digits[std::to_underlying(glyph)].get(), nullptr, &dest);
-    dest.x += dest.w;
-  }
 }

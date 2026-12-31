@@ -2,6 +2,7 @@
 #include <cstddef>
 
 #include "gui/art/counter_glyph.hpp"
+#include "gui/art/draw/face.hpp"
 #include "gui/art/sprites.hpp"
 #include "gui/layout.hpp"
 #include "gui/sdl_raii.hpp"
@@ -33,6 +34,18 @@ Textures::CounterDigitTextures counter_digit_textures(SDL_Renderer *renderer, co
   }
   return counter_digit_textures;
 }
+
+Textures::Faces faces_textures(SDL_Renderer *renderer, const int size)
+{
+  return {
+      .smile_raised = make_texture(renderer, make_face(size, FaceExpression::Smile, false)),
+      .smile_pressed = make_texture(renderer, make_face(size, FaceExpression::Smile, true)),
+      .cool_raised = make_texture(renderer, make_face(size, FaceExpression::Cool, false)),
+      .cool_pressed = make_texture(renderer, make_face(size, FaceExpression::Cool, true)),
+      .dead_raised = make_texture(renderer, make_face(size, FaceExpression::Dead, false)),
+      .dead_pressed = make_texture(renderer, make_face(size, FaceExpression::Dead, true)),
+  };
+}
 } // namespace
 
 Textures::Textures(SDL_Renderer *renderer, const Layout &layout)
@@ -44,14 +57,11 @@ Textures::Textures(SDL_Renderer *renderer, const Layout &layout)
   flagged = make_texture(renderer, make_flagged(cell_width));
   hidden = make_texture(renderer, make_hidden(cell_width));
   revealed = make_texture(renderer, make_revealed(cell_width));
-  face_smile = make_texture(renderer, make_face_smile(layout.header_rects.reset_button.w));
-  face_cool = make_texture(renderer, make_face_cool(layout.header_rects.reset_button.w));
-  face_dead = make_texture(renderer, make_face_dead(layout.header_rects.reset_button.w));
-  pressed_face = make_texture(renderer, make_face_smile_pressed(layout.header_rects.reset_button.w));
   frame = make_texture(renderer, make_frame(layout));
   mine = make_texture(renderer, make_mine(cell_width));
   crossed_mine = make_texture(renderer, make_crossed_mine(cell_width));
   exploded_mine = make_texture(renderer, make_exploded_mine(cell_width));
   cell_digits = cell_digit_textures(renderer, cell_width);
   counter_digits = counter_digit_textures(renderer, counter_width, counter_height);
+  faces = faces_textures(renderer, layout.header_rects.reset_button.w);
 }
