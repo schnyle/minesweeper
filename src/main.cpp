@@ -1,7 +1,7 @@
 #include "app/app.hpp"
+#include "gui/layout.hpp"
 
-#include <SDL3/SDL_events.h>
-#include <SDL3/SDL_keycode.h>
+#include <cstdlib>
 #include <exception>
 #include <iostream>
 

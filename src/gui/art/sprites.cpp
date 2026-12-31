@@ -3,7 +3,11 @@
 #include "gui/art/counter_glyph.hpp"
 #include "gui/art/draw/draw.hpp"
 #include "gui/art/rect.hpp"
+#include "gui/layout.hpp"
+#include "gui/sdl_raii.hpp"
 
+#include <SDL3/SDL_pixels.h>
+#include <SDL3/SDL_rect.h>
 #include <SDL3/SDL_surface.h>
 #include <algorithm>
 
@@ -73,7 +77,7 @@ SurfacePtr make_face_cool(int size)
   const SDL_Rect face_rect = scaled_rect(surface_rect(*surface), FACE_SCALE);
   draw_face_cool(surface.get(), face_rect);
   return surface;
-};
+}
 
 SurfacePtr make_face_dead(int size)
 {
@@ -83,7 +87,7 @@ SurfacePtr make_face_dead(int size)
   const SDL_Rect face_rect = scaled_rect(surface_rect(*surface), FACE_SCALE);
   draw_face_dead(surface.get(), face_rect);
   return surface;
-};
+}
 
 SurfacePtr make_face_smile_pressed(const int size)
 {

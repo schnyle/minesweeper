@@ -1,6 +1,7 @@
 #include "gui/art/colors.hpp"
 #include "gui/art/draw/draw.hpp"
 #include "gui/art/draw/sdf.hpp"
+#include "gui/sdl_raii.hpp"
 
 #include <SDL3/SDL_pixels.h>
 #include <SDL3/SDL_rect.h>
@@ -49,7 +50,8 @@ void draw_capsule(
     const SDL_FPoint start,
     const SDL_FPoint end,
     const double thickness,
-    const SDL_Color color)
+    const SDL_Color color
+)
 {
   const double radius = thickness / 2.0;
 
@@ -68,18 +70,17 @@ void draw_capsule(
   const double segment_y = end.y - start.y;
   const double segment_length_squared = (segment_x * segment_x) + (segment_y * segment_y);
 
-  const auto signed_distance_fn = [start_x, start_y, segment_x, segment_y, segment_length_squared, radius](
-                                      const double x, const double y)
+  const auto signed_distance_fn =
+      [start_x, start_y, segment_x, segment_y, segment_length_squared, radius](const double x, const double y)
   {
     const double to_point_x = x - start_x;
     const double to_point_y = y - start_y;
 
     // how far along the segment the nearest point lies, from 0 at the start to 1 at the end;
     // a zero-length segment has only its start, which makes the shape a circle
-    const double along =
-        segment_length_squared == 0.0
-            ? 0.0
-            : std::clamp(((to_point_x * segment_x) + (to_point_y * segment_y)) / segment_length_squared, 0.0, 1.0);
+    const double along = segment_length_squared == 0.0
+        ? 0.0
+        : std::clamp(((to_point_x * segment_x) + (to_point_y * segment_y)) / segment_length_squared, 0.0, 1.0);
 
     return std::hypot(to_point_x - (segment_x * along), to_point_y - (segment_y * along)) - radius;
   };
@@ -106,7 +107,8 @@ void draw_bevelled_border(
     const SDL_Rect rect,
     const int width,
     const SDL_Color top_left_color, // NOLINT
-    const SDL_Color bottom_right_color)
+    const SDL_Color bottom_right_color
+)
 {
   // nested 1px outlines, so the two colors meet along a diagonal in the top-right and bottom-left corners
   for (int i = 0; i < width; ++i)

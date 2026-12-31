@@ -2,6 +2,8 @@
 #include "gui/art/draw/draw.hpp"
 #include "gui/art/draw/sdf.hpp"
 
+#include <SDL3/SDL_pixels.h>
+#include <SDL3/SDL_rect.h>
 #include <SDL3/SDL_surface.h>
 #include <algorithm>
 #include <cmath>

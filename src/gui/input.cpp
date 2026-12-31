@@ -1,12 +1,14 @@
 #include "gui/input.hpp"
-#include "engine/engine.hpp"
 #include "gui/layout.hpp"
 
 #include <SDL3/SDL_events.h>
+#include <SDL3/SDL_keycode.h>
 #include <SDL3/SDL_mouse.h>
+#include <SDL3/SDL_rect.h>
 #include <cmath>
 #include <optional>
 #include <utility>
+#include <variant>
 
 namespace input
 {
@@ -19,8 +21,11 @@ namespace
   return {.x = static_cast<int>(std::floor(button.x)), .y = static_cast<int>(std::floor(button.y))};
 }
 
-[[nodiscard]] std::optional<Action>
-handle_mouse_down(const SDL_Event &event, const Layout &layout, std::optional<Press> &pressed)
+[[nodiscard]] std::optional<Action> handle_mouse_down(
+    const SDL_Event &event,
+    const Layout &layout,
+    std::optional<Press> &pressed
+)
 {
   pressed.reset();
 
@@ -51,10 +56,13 @@ handle_mouse_down(const SDL_Event &event, const Layout &layout, std::optional<Pr
   }
 
   return std::nullopt;
-};
+}
 
-[[nodiscard]] std::optional<Action>
-handle_mouse_button_up(const SDL_Event &event, const Layout &layout, std::optional<Press> &pressed)
+[[nodiscard]] std::optional<Action> handle_mouse_button_up(
+    const SDL_Event &event,
+    const Layout &layout,
+    std::optional<Press> &pressed
+)
 {
   const auto press = std::exchange(pressed, std::nullopt);
   if (!press || press->button != event.button.button)

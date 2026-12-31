@@ -1,7 +1,13 @@
 #include <SDL3/SDL_events.h>
+#include <SDL3/SDL_stdinc.h>
+#include <bits/chrono.h>
 #include <chrono>
+#include <type_traits>
+#include <variant>
 
 #include "app/app.hpp"
+#include "engine/engine.hpp"
+#include "gui/input.hpp"
 #include "gui/layout.hpp"
 
 constexpr int MINEFIELD_SAFE_RADIUS = 2;

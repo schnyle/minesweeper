@@ -1,14 +1,13 @@
-#include <SDL3/SDL_init.h>
-#include <SDL3/SDL_log.h>
-#include <SDL3/SDL_rect.h>
-#include <SDL3/SDL_render.h>
-#include <SDL3/SDL_surface.h>
+#include <SDL3/SDL_events.h>
+#include <SDL3/SDL_video.h>
 #include <optional>
 
 #include "engine/engine.hpp"
 #include "gui/gui.hpp"
+#include "gui/input.hpp"
 #include "gui/layout.hpp"
 #include "gui/renderer.hpp"
+#include "gui/sdl_raii.hpp"
 
 Gui::Gui(WindowSizePixels window_size, LayoutStyle layout_style, const Engine &engine)
     : window_(sdl_init<WindowPtr>(SDL_CreateWindow("minesweeper", window_size.width, window_size.height, 0))),

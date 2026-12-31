@@ -1,6 +1,10 @@
 #include <SDL3/SDL_render.h>
+#include <cstddef>
 
+#include "gui/art/counter_glyph.hpp"
 #include "gui/art/sprites.hpp"
+#include "gui/layout.hpp"
+#include "gui/sdl_raii.hpp"
 #include "gui/textures.hpp"
 
 namespace

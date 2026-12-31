@@ -4,12 +4,15 @@
 #include "gui/input.hpp"
 #include "gui/layout.hpp"
 #include "gui/sdl_raii.hpp"
+#include "gui/textures.hpp"
 
 #include <SDL3/SDL_rect.h>
 #include <SDL3/SDL_render.h>
+#include <SDL3/SDL_video.h>
 #include <algorithm>
 #include <cstdlib>
 #include <optional>
+#include <stdexcept>
 #include <utility>
 #include <variant>
 

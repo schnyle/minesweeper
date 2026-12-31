@@ -1,10 +1,10 @@
 #include <SDL3/SDL_rect.h>
 #include <algorithm>
 #include <format>
+#include <optional>
 #include <source_location>
 #include <stdexcept>
 
-#include "engine/engine.hpp"
 #include "gui/layout.hpp"
 
 namespace
@@ -23,7 +23,9 @@ void _validate_grid_size(GridSize grid_size)
             "{}: grid rows & cols must be positive (got rows={}, cols={})",
             std::source_location::current().function_name(),
             grid_size.rows,
-            grid_size.cols));
+            grid_size.cols
+        )
+    );
   }
 }
 
@@ -36,7 +38,9 @@ void _validate_window_size(WindowSizePixels window_size)
             "{}: window size must be positive (got width={}, height={})",
             std::source_location::current().function_name(),
             window_size.width,
-            window_size.height));
+            window_size.height
+        )
+    );
   }
 }
 
