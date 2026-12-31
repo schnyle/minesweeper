@@ -95,74 +95,86 @@ void Renderer::render_header(
   render_counter(layout_.header_rects.timer, elapsed_seconds.value_or(0));
 }
 
+namespace
+{
+SDL_Texture *flagged_cell_texture(const bool is_lost, const Engine::Cell &cell, const Textures &textures)
+{
+  if (is_lost && !cell.is_mine)
+  {
+    return textures.crossed_mine.get();
+  }
+
+  return textures.flagged.get();
+}
+
+SDL_Texture *hidden_cell_texture(
+    const bool is_lost,
+    const bool is_won,
+    const bool is_pressed,
+    const Engine::Cell &cell,
+    const Textures &textures
+)
+{
+  if (cell.is_mine && (is_lost || is_won))
+  {
+    return textures.mine.get();
+  }
+
+  return is_pressed ? textures.revealed.get() : textures.hidden.get();
+}
+
+SDL_Texture *revealed_cell_texture(const bool is_lost, const Engine::Cell &cell, const Textures &textures)
+{
+  if (cell.is_mine)
+  {
+    return is_lost ? textures.exploded_mine.get() : textures.mine.get();
+  }
+
+  return cell.num_adjacent_mines == 0
+      ? textures.revealed.get()
+      : textures.cell_digits[cell.num_adjacent_mines - 1].get();
+}
+} // namespace
+
 void Renderer::render_game_cell(const Engine &engine, const int r, const int c, std::optional<input::Press> pressed) const
 {
   const SDL_Rect cell_rect = layout_.cell_rect({.row = r, .col = c});
   SDL_FRect dest{};
   SDL_RectToFRect(&cell_rect, &dest);
 
-  using enum Engine::Cell::State;
   const Engine::Cell cell = engine.cell(r, c);
+  const bool is_lost = engine.status() == Engine::Status::Lost;
+  const bool is_won = engine.status() == Engine::Status::Won;
+
+  using enum Engine::Cell::State;
+  SDL_Texture *texture = nullptr;
   switch (cell.state)
   {
   case Flagged:
   {
-    if (engine.status() == Engine::Status::Lost && !engine.cell(r, c).is_mine)
-    {
-      SDL_RenderTexture(renderer_.get(), textures_.crossed_mine.get(), nullptr, &dest);
-    }
-    else
-    {
-      SDL_RenderTexture(renderer_.get(), textures_.flagged.get(), nullptr, &dest);
-    }
+    texture = flagged_cell_texture(is_lost, cell, textures_);
     break;
   }
   case Hidden:
   {
-    if (cell.is_mine && (engine.status() == Engine::Status::Lost || engine.status() == Engine::Status::Won))
-    {
-
-      SDL_RenderTexture(renderer_.get(), textures_.mine.get(), nullptr, &dest);
-    }
-    else
-    {
-      const auto *pressed_cell = pressed ? std::get_if<CellPosition>(&pressed->target) : nullptr;
-      const bool is_pressed = (pressed_cell != nullptr) && *pressed_cell == CellPosition{.row = r, .col = c};
-      SDL_RenderTexture(
-          renderer_.get(), is_pressed ? textures_.revealed.get() : textures_.hidden.get(), nullptr, &dest
-      );
-    }
+    const auto *pressed_cell = pressed ? std::get_if<CellPosition>(&pressed->target) : nullptr;
+    const bool is_pressed = (pressed_cell != nullptr) && *pressed_cell == CellPosition{.row = r, .col = c};
+    texture = hidden_cell_texture(is_lost, is_won, is_pressed, cell, textures_);
     break;
   }
   case Revealed:
   {
-    if (cell.is_mine)
-    {
-      if (engine.status() == Engine::Status::Lost)
-      {
-        SDL_RenderTexture(renderer_.get(), textures_.exploded_mine.get(), nullptr, &dest);
-      }
-      else
-      {
-
-        SDL_RenderTexture(renderer_.get(), textures_.mine.get(), nullptr, &dest);
-      }
-    }
-    else
-    {
-      const int num_adjacent_mines = cell.num_adjacent_mines;
-      if (num_adjacent_mines == 0)
-      {
-        SDL_RenderTexture(renderer_.get(), textures_.revealed.get(), nullptr, &dest);
-      }
-      else
-      {
-        SDL_RenderTexture(renderer_.get(), textures_.cell_digits[num_adjacent_mines - 1].get(), nullptr, &dest);
-      }
-    }
+    texture = revealed_cell_texture(is_lost, cell, textures_);
     break;
   }
   }
+
+  if (texture == nullptr)
+  {
+    throw std::logic_error("render_game_cell: no texture selected for cell");
+  }
+
+  SDL_RenderTexture(renderer_.get(), texture, nullptr, &dest);
 }
 
 void Renderer::render_counter(const SDL_Rect &rect, const int value) const

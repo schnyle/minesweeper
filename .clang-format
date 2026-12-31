@@ -32,6 +32,7 @@ BraceWrapping:
 # Additional formatting options
 AlignConsecutiveAssignments: false
 AlignConsecutiveDeclarations: false
+AlignOperands: DontAlign
 AllowShortBlocksOnASingleLine: Empty
 AllowShortFunctionsOnASingleLine: All  # Changed to allow short functions on single line
 AllowShortLambdasOnASingleLine: All
@@ -46,6 +47,7 @@ PenaltyBreakComment: 100
 PenaltyBreakFirstLessLess: 100
 PenaltyBreakString: 100
 PenaltyExcessCharacter: 100
+PenaltyIndentedWhitespace: 5
 PenaltyReturnTypeOnItsOwnLine: 1000
 
 RemoveSemicolon: true
