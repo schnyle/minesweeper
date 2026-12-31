@@ -114,46 +114,6 @@ void Renderer::render_reset_button(std::optional<input::Press> pressed, const En
   SDL_RenderTexture(renderer_.get(), face_texture, nullptr, &reset_button_frect);
 }
 
-namespace
-{
-SDL_Texture *flagged_cell_texture(const bool is_lost, const Engine::Cell &cell, const Textures &textures)
-{
-  if (is_lost && !cell.is_mine)
-  {
-    return textures.crossed_mine.get();
-  }
-
-  return textures.flagged.get();
-}
-
-SDL_Texture *hidden_cell_texture(
-    const bool is_lost,
-    const bool is_pressed,
-    const Engine::Cell &cell,
-    const Textures &textures
-)
-{
-  if (is_lost)
-  {
-    return cell.is_mine ? textures.mine.get() : textures.hidden.get();
-  }
-
-  return is_pressed ? textures.revealed.get() : textures.hidden.get();
-}
-
-SDL_Texture *revealed_cell_texture(const bool is_lost, const Engine::Cell &cell, const Textures &textures)
-{
-  if (cell.is_mine)
-  {
-    return is_lost ? textures.exploded_mine.get() : textures.mine.get();
-  }
-
-  return cell.num_adjacent_mines == 0
-      ? textures.revealed.get()
-      : textures.cell_digits[cell.num_adjacent_mines - 1].get();
-}
-} // namespace
-
 void Renderer::render_game_cell(const Engine &engine, const int r, const int c, std::optional<input::Press> pressed) const
 {
   const SDL_Rect cell_rect = layout_.cell_rect({.row = r, .col = c});
@@ -169,19 +129,19 @@ void Renderer::render_game_cell(const Engine &engine, const int r, const int c, 
   {
   case Flagged:
   {
-    texture = flagged_cell_texture(is_lost, cell, textures_);
+    texture = flagged_cell_texture(is_lost, cell);
     break;
   }
   case Hidden:
   {
     const auto *pressed_cell = pressed ? std::get_if<CellPosition>(&pressed->target) : nullptr;
     const bool is_pressed = (pressed_cell != nullptr) && *pressed_cell == CellPosition{.row = r, .col = c};
-    texture = hidden_cell_texture(is_lost, is_pressed, cell, textures_);
+    texture = hidden_cell_texture(is_lost, is_pressed, cell);
     break;
   }
   case Revealed:
   {
-    texture = revealed_cell_texture(is_lost, cell, textures_);
+    texture = revealed_cell_texture(is_lost, cell);
     break;
   }
   }
@@ -192,4 +152,36 @@ void Renderer::render_game_cell(const Engine &engine, const int r, const int c, 
   }
 
   SDL_RenderTexture(renderer_.get(), texture, nullptr, &dest);
+}
+
+SDL_Texture *Renderer::flagged_cell_texture(const bool is_lost, const Engine::Cell &cell) const
+{
+  if (is_lost && !cell.is_mine)
+  {
+    return textures_.crossed_mine.get();
+  }
+
+  return textures_.flagged.get();
+}
+
+SDL_Texture *Renderer::hidden_cell_texture(const bool is_lost, const bool is_pressed, const Engine::Cell &cell) const
+{
+  if (is_lost)
+  {
+    return cell.is_mine ? textures_.mine.get() : textures_.hidden.get();
+  }
+
+  return is_pressed ? textures_.revealed.get() : textures_.hidden.get();
+}
+
+SDL_Texture *Renderer::revealed_cell_texture(const bool is_lost, const Engine::Cell &cell) const
+{
+  if (cell.is_mine)
+  {
+    return is_lost ? textures_.exploded_mine.get() : textures_.mine.get();
+  }
+
+  return cell.num_adjacent_mines == 0
+      ? textures_.revealed.get()
+      : textures_.cell_digits[cell.num_adjacent_mines - 1].get();
 }
