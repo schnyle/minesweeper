@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 #include <initializer_list>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 
 #include "engine/engine.hpp"
@@ -664,25 +665,12 @@ TEST(EngineChord, WithMismatchedFlagCountDoesNothing)
   e_over.flag(2, 2);
 
   e_over.reveal(1, 1);
+
+  ASSERT_EQ(e_over.cell(1, 1).state, Engine::Cell::State::Revealed);
+  const Engine before = e_over;
   e_over.chord(1, 1);
   for_each_cell(
-      e_over,
-      [&e_over](const int row, const int col)
-      {
-        const Engine::Cell &cell = e_over.cell(row, col);
-        if ((row == 0 && col == 0) || (row == 1 && col == 2) || (row == 2 && col == 2))
-        {
-          EXPECT_EQ(cell.state, Engine::Cell::State::Flagged);
-        }
-        else if (row == 1 && col == 1)
-        {
-          EXPECT_EQ(cell.state, Engine::Cell::State::Revealed);
-        }
-        else
-        {
-          EXPECT_EQ(cell.state, Engine::Cell::State::Hidden);
-        }
-      }
+      e_over, [&](const int row, const int col) { EXPECT_EQ(e_over.cell(row, col).state, before.cell(row, col).state); }
   );
 }
 

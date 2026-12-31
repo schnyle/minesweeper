@@ -10,4 +10,4 @@ format-check:
 	find src tests -name "*.[ch]pp" -exec clang-format --dry-run -Werror {} +
 
 tidy:
-	run-clang-tidy -p build -quiet -warnings-as-errors='*' "$(CURDIR)/src/"
+	run-clang-tidy -p build -quiet -warnings-as-errors='*' "$(CURDIR)/src/" "$(CURDIR)/tests/"

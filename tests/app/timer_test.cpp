@@ -55,7 +55,7 @@ TEST(TimerTest, StoppedTimerIsFrozen)
   const auto elapsed2 = timer.elapsed();
   ASSERT_TRUE(elapsed2);
 
-  EXPECT_EQ(*elapsed1, *elapsed2);
+  EXPECT_EQ(elapsed1, elapsed2);
 }
 
 TEST(TimerTest, ResetBehavior)

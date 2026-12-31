@@ -1,6 +1,9 @@
 #include <gtest/gtest.h>
+#include <ranges>
 #include <stdexcept>
+#include <tuple>
 #include <type_traits>
+#include <vector>
 
 #include "engine/grid.hpp"
 

@@ -6,6 +6,7 @@
 - Currently using system SDL3 (`find_package`, dynamically linked). For releases, consider an option (e.g. STATIC_SDL) that fetches SDL3 via FetchContent and links it statically to ship a single binary.
 - global `Config` object
 - Move all "tuning" draw variables somewhere consolidated (part of config)
+- Update 'DoesNothing' tests to use the `before` pattern
 - Final `README.md`
 
 ## Post V2
