@@ -8,9 +8,12 @@ format_status=$?
 make tidy
 tidy_status=$?
 
+make test
+test_status=$?
+
 # success
 
-if ((format_status == 0 && tidy_status == 0)); then
+if ((format_status == 0 && tidy_status == 0 && test_status == 0)); then
   echo "clang-format and clang-tidy pass"
   exit 0
 fi
@@ -25,6 +28,10 @@ fi
 
 if ((tidy_status != 0)); then
   echo "clang-tidy did not pass, run 'make tidy'"
+fi
+
+if ((test_status != 0)); then
+  echo "tests did not pass"
 fi
 
 exit 1

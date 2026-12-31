@@ -11,3 +11,6 @@ format-check:
 
 tidy:
 	run-clang-tidy -p build -quiet -warnings-as-errors='*' "$(CURDIR)/src/" "$(CURDIR)/tests/"
+
+test:
+	cmake --build build && ctest --test-dir build --output-on-failure
