@@ -23,7 +23,8 @@ void draw_antialiased_sdf(
     SDL_Surface *surface,
     const SDL_Rect rect,
     const SDL_Color color,
-    SignedDistanceFunction auto signed_distance)
+    SignedDistanceFunction auto signed_distance
+)
 {
   const SurfacePtr shape_surface = make_surface(rect.w, rect.h);
 

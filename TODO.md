@@ -2,7 +2,6 @@
 
 - Currently using system SDL3 (`find_package`, dynamically linked). For releases, consider an option (e.g. STATIC_SDL) that fetches SDL3 via FetchContent and links it statically to ship a single binary.
 - Improve sprite quality (e.g. smiley face has jagged curves).
-- iwyu
 - cmake
 - minimum sizing for Layout (convert it to a class too; revisit tests)
 - test coverage?
@@ -15,7 +14,6 @@
 - Organize `draw.hpp`
 - Move all "tuning" draw variables somewhere consolidated (part of config)
 - Remove leading underscores
-- clang-tidy remove trailing `;`?
 - A losing chord stops partway (src/engine/engine.cpp:112)
   - reveal does nothing once the game is lost, so neighbors after the first mine stay hidden.
   - I confirmed this with two mines and two wrong flags: only the first mine was revealed.

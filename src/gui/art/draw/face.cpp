@@ -55,13 +55,12 @@ FaceFeatures face_features(const SDL_Rect rect)
               .w = eye_size,
               .h = eye_size,
           },
-      .mouth =
-          {
-              .x = rect.x + mouth_inset,
-              .y = rect.y + scaled(MOUTH_TOP),
-              .w = rect.w - (2 * mouth_inset),
-              .h = scaled(MOUTH_HEIGHT),
-          },
+      .mouth = {
+          .x = rect.x + mouth_inset,
+          .y = rect.y + scaled(MOUTH_TOP),
+          .w = rect.w - (2 * mouth_inset),
+          .h = scaled(MOUTH_HEIGHT),
+      },
   };
 }
 
@@ -98,8 +97,9 @@ void draw_mouth(SDL_Surface *surface, const SDL_Rect rect, const Mouth mouth, co
 
     // beyond the corner, measure to the corner itself, which rounds the end
     const bool beyond_corner = from_center_x * corner_y > from_center_y * half_width;
-    const double to_center_line = beyond_corner ? std::hypot(from_center_x - half_width, from_center_y - corner_y)
-                                                : std::abs(std::hypot(from_center_x, from_center_y) - radius);
+    const double to_center_line = beyond_corner
+        ? std::hypot(from_center_x - half_width, from_center_y - corner_y)
+        : std::abs(std::hypot(from_center_x, from_center_y) - radius);
 
     return to_center_line - half_thickness;
   };

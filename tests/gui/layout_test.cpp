@@ -76,13 +76,14 @@ TEST(LayoutTest, HeaderIsCenteredHorizontally)
       {
         const int left = layout.header_rects.header.x - layout.window_rect.x;
         const int right = (layout.window_rect.x + layout.window_rect.w) -
-                          (layout.header_rects.header.x + layout.header_rects.header.w);
+            (layout.header_rects.header.x + layout.header_rects.header.w);
 
         EXPECT_EQ(left, right);
         EXPECT_EQ(left, STYLE.divider_width);
         EXPECT_EQ(right, STYLE.divider_width);
         EXPECT_EQ(left + layout.header_rects.header.w + right, layout.window_rect.w);
-      });
+      }
+  );
 }
 
 TEST(LayoutTest, BodyIsCenteredHorizontally)
@@ -97,7 +98,8 @@ TEST(LayoutTest, BodyIsCenteredHorizontally)
         EXPECT_EQ(left, STYLE.divider_width);
         EXPECT_EQ(right, STYLE.divider_width);
         EXPECT_EQ(left + layout.body_rect.w + right, layout.window_rect.w);
-      });
+      }
+  );
 }
 
 TEST(LayoutTest, GridIsCenteredInGameRect)
@@ -110,7 +112,8 @@ TEST(LayoutTest, GridIsCenteredInGameRect)
 
         ASSERT_LE(left, right);
         EXPECT_LE(right - left, 1);
-      });
+      }
+  );
 }
 
 TEST(LayoutTest, RectsAreDisjoint)
@@ -138,7 +141,8 @@ TEST(LayoutTest, RectsAreDisjoint)
         // header and game rect do not overlap
         EXPECT_FALSE(SDL_HasRectIntersection(&header.rect, &body.rect))
             << to_string(header) << " overlaps " << to_string(body);
-      });
+      }
+  );
 }
 
 // header elements
@@ -162,7 +166,8 @@ TEST(LayoutTest, HeaderElementsAreInsideHeader)
           EXPECT_TRUE(SDL_RectsEqual(&overlap, &element.rect))
               << to_string(element) << " extends outside " << to_string(header);
         }
-      });
+      }
+  );
 }
 
 TEST(LayoutTest, HeaderElementsAreVerticallyAligned)
@@ -176,7 +181,8 @@ TEST(LayoutTest, HeaderElementsAreVerticallyAligned)
         EXPECT_EQ(timer.y, reset_button.y);
         EXPECT_EQ(mine_counter.h, reset_button.h);
         EXPECT_EQ(timer.h, reset_button.h);
-      });
+      }
+  );
 }
 
 TEST(LayoutTest, MineCounterAndTimerAreMirrored)
@@ -190,7 +196,8 @@ TEST(LayoutTest, MineCounterAndTimerAreMirrored)
 
         EXPECT_EQ(left, right);
         EXPECT_EQ(mine_counter.w, timer.w);
-      });
+      }
+  );
 }
 
 TEST(LayoutTest, CounterWidthsFitThreeEqualDigits)
@@ -200,7 +207,8 @@ TEST(LayoutTest, CounterWidthsFitThreeEqualDigits)
       {
         EXPECT_EQ(layout.header_rects.mine_counter.w % 3, 0);
         EXPECT_EQ(layout.header_rects.timer.w % 3, 0);
-      });
+      }
+  );
 }
 
 TEST(LayoutTest, HeaderElementsAreDisjoint)
@@ -224,7 +232,8 @@ TEST(LayoutTest, HeaderElementsAreDisjoint)
             << to_string(reset_button) << " overlaps " << to_string(timer);
         EXPECT_FALSE(SDL_HasRectIntersection(&mine_counter.rect, &timer.rect))
             << to_string(mine_counter) << " overlaps " << to_string(timer);
-      });
+      }
+  );
 }
 
 // cell location
@@ -280,7 +289,8 @@ TEST(LayoutTest, LocateCellForEveryPixel)
     const SDL_Rect cell = layout.cell_rect(expected);
 
     for (const auto [x, y] : std::views::cartesian_product(
-             std::views::iota(cell.x, cell.x + cell.w), std::views::iota(cell.y, cell.y + cell.h)))
+             std::views::iota(cell.x, cell.x + cell.w), std::views::iota(cell.y, cell.y + cell.h)
+         ))
     {
       EXPECT_EQ(layout.cell_at({.x = x, .y = y}), expected);
     }

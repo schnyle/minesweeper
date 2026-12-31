@@ -1,8 +1,8 @@
 #pragma once
 
 #include "gui/art/counter_glyph.hpp"
-#include "gui/sdl_raii.hpp"
 #include "gui/layout.hpp"
+#include "gui/sdl_raii.hpp"
 
 SurfacePtr make_flagged(int size);
 SurfacePtr make_hidden(int size);

@@ -127,14 +127,15 @@ Grid<bool> Engine::generate_minefield(const int row_start, const int col_start, 
 {
   using namespace std::views;
   using Position = std::tuple<int, int>; // row, col
-  auto candidates = cartesian_product(iota(0, rows()), iota(0, cols())) |
-                    filter(
-                        [&](const Position &pos)
-                        {
-                          const auto [row, col] = pos;
-                          return std::abs(row - row_start) > safe_radius_ || std::abs(col - col_start) > safe_radius_;
-                        }
-                    );
+  auto candidates =
+      cartesian_product(iota(0, rows()), iota(0, cols())) |
+      filter(
+          [&](const Position &pos)
+          {
+            const auto [row, col] = pos;
+            return std::abs(row - row_start) > safe_radius_ || std::abs(col - col_start) > safe_radius_;
+          }
+      );
 
   std::vector<Position> chosen;
   std::ranges::sample(candidates, std::back_inserter(chosen), mines(), rng);

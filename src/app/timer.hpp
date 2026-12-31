@@ -45,7 +45,7 @@ public:
       return std::nullopt;
     }
     return (stop_ ? *stop_ : clock::now()) - *start_;
-  };
+  }
 
 private:
   std::optional<clock::time_point> start_ = std::nullopt;

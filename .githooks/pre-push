@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+
+# run checks
+
+make format-check
+format_status=$?
+
+make tidy
+tidy_status=$?
+
+# success
+
+if ((format_status == 0 && tidy_status == 0)); then
+  echo "clang-format and clang-tidy pass"
+  exit 0
+fi
+
+# failure
+
+echo ""
+
+if ((format_status != 0)); then
+  echo "clang-format did not pass, run 'make format'"
+fi
+
+if ((tidy_status != 0)); then
+  echo "clang-tidy did not pass, run 'make tidy'"
+fi
+
+exit 1

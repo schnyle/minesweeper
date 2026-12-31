@@ -1,29 +1,13 @@
-BUILD_DIR ?= build
+.PHONY: setup format format-check tidy
 
-.PHONY: configure build build-clean test fresh clean
+setup:
+	git config core.hooksPath .githooks
 
-configure: $(BUILD_DIR)/CMakeCache.txt
+format:
+	find src tests -name "*.[ch]pp" -exec clang-format -i {} +
 
-$(BUILD_DIR)/CMakeCache.txt:
-	cmake -S . -B $(BUILD_DIR)
+format-check:
+	find src tests -name "*.[ch]pp" -exec clang-format --dry-run -Werror {} +
 
-build: configure
-	cmake --build $(BUILD_DIR) 
-
-build-clean: configure
-	cmake --build $(BUILD_DIR) --target clean
-
-test: build
-	ctest --test-dir $(BUILD_DIR) --output-on-failure
-
-clean:
-	rm -rf $(BUILD_DIR)
-
-fresh:
-	$(MAKE) clean
-	$(MAKE) build
-
-
-# ctest --test-dir build -N -R GridTest
-# ./build/tests/grid_test --gtest_list_tests
-# cmake --build build --target grid_test && ctest --test-dir build -R GridTest --output-on-failure
+tidy:
+	run-clang-tidy -p build -quiet -warnings-as-errors='*' "$(CURDIR)/src/"

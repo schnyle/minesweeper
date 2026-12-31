@@ -23,7 +23,8 @@ SDL_FPoint center(const SDL_Rect rect)
 {
   return {
       .x = static_cast<float>(rect.x) + (static_cast<float>(rect.w) / 2.0F),
-      .y = static_cast<float>(rect.y) + (static_cast<float>(rect.h) / 2.0F)};
+      .y = static_cast<float>(rect.y) + (static_cast<float>(rect.h) / 2.0F)
+  };
 }
 
 SDL_Event mouse_down_event(const SDL_FPoint point, const Uint8 sdl_button_flag)

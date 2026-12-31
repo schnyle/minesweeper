@@ -174,7 +174,8 @@ void draw_seven_segment(
     const SDL_Rect rect,
     const CounterGlyph glyph,
     const SDL_Color color,
-    const int thickness)
+    const int thickness
+)
 {
   const int left = rect.x;
   const int right = rect.x + rect.w - thickness;

@@ -43,7 +43,7 @@ using SurfacePtr = std::unique_ptr<SDL_Surface, SdlDeleter<SDL_DestroySurface>>;
 
 template <typename T>
 concept SdlPtr = std::same_as<T, WindowPtr> || std::same_as<T, RendererPtr> || std::same_as<T, TexturePtr> ||
-                 std::same_as<T, SurfacePtr>;
+    std::same_as<T, SurfacePtr>;
 
 template <SdlPtr Ptr> [[nodiscard]] Ptr sdl_init(typename Ptr::pointer raw)
 {
