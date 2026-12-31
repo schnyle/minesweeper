@@ -1,4 +1,7 @@
-.PHONY: setup format format-check tidy
+BUILD_DIR ?= build
+JOBS ?= $(shell nproc)
+
+.PHONY: setup format format-check tidy test
 
 setup:
 	git config core.hooksPath .githooks
@@ -10,7 +13,7 @@ format-check:
 	find src tests -name "*.[ch]pp" -exec clang-format --dry-run -Werror {} +
 
 tidy:
-	run-clang-tidy -p build -quiet -warnings-as-errors='*' "$(CURDIR)/src/" "$(CURDIR)/tests/"
+	run-clang-tidy -p $(BUILD_DIR) -quiet -warnings-as-errors='*' "$(CURDIR)/src/" "$(CURDIR)/tests/"
 
 test:
-	cmake --build build && ctest --test-dir build --output-on-failure
+	cmake --build $(BUILD_DIR) --clean-first -j $(JOBS) && ctest --test-dir $(BUILD_DIR) --output-on-failure
