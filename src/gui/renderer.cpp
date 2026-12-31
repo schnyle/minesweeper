@@ -133,9 +133,9 @@ SDL_Texture *hidden_cell_texture(
     const Textures &textures
 )
 {
-  if (cell.is_mine && is_lost)
+  if (is_lost)
   {
-    return textures.mine.get();
+    return cell.is_mine ? textures.mine.get() : textures.hidden.get();
   }
 
   return is_pressed ? textures.revealed.get() : textures.hidden.get();
