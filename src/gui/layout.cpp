@@ -9,12 +9,12 @@
 
 namespace
 {
-SDL_Rect _centered_in(const SDL_Rect &outer, int w, int h)
+SDL_Rect centered_in(const SDL_Rect &outer, int w, int h)
 {
   return {.x = outer.x + ((outer.w - w) / 2), .y = outer.y + ((outer.h - h) / 2), .w = w, .h = h};
 }
 
-void _validate_grid_size(GridSize grid_size)
+void validate_grid_size(GridSize grid_size)
 {
   if (grid_size.rows <= 0 || grid_size.cols <= 0)
   {
@@ -29,7 +29,7 @@ void _validate_grid_size(GridSize grid_size)
   }
 }
 
-void _validate_window_size(WindowSizePixels window_size)
+void validate_window_size(WindowSizePixels window_size)
 {
   if (window_size.width <= 0 || window_size.height <= 0)
   {
@@ -44,7 +44,7 @@ void _validate_window_size(WindowSizePixels window_size)
   }
 }
 
-SDL_Rect _window_rect(WindowSizePixels window_size)
+SDL_Rect make_window_rect(WindowSizePixels window_size)
 {
   return SDL_Rect{
       .x = 0,
@@ -54,7 +54,7 @@ SDL_Rect _window_rect(WindowSizePixels window_size)
   };
 }
 
-HeaderRects _header_rects(WindowSizePixels window_size, LayoutStyle style)
+HeaderRects make_header_rects(WindowSizePixels window_size, LayoutStyle style)
 {
 
   const SDL_Rect header_rect = SDL_Rect{
@@ -80,7 +80,7 @@ HeaderRects _header_rects(WindowSizePixels window_size, LayoutStyle style)
       .h = component_height,
   };
 
-  const SDL_Rect reset_button_rect = _centered_in(header_rect, component_height, component_height);
+  const SDL_Rect reset_button_rect = centered_in(header_rect, component_height, component_height);
 
   const SDL_Rect timer_rect = SDL_Rect{
       .x = header_rect.x + header_rect.w - margin - counter_component_width,
@@ -97,7 +97,7 @@ HeaderRects _header_rects(WindowSizePixels window_size, LayoutStyle style)
   };
 }
 
-DividerRects _divider_rects(WindowSizePixels window_size, int header_bottom, LayoutStyle style)
+DividerRects make_divider_rects(WindowSizePixels window_size, int header_bottom, LayoutStyle style)
 {
   const int d = style.divider_width;
   return DividerRects{
@@ -109,7 +109,7 @@ DividerRects _divider_rects(WindowSizePixels window_size, int header_bottom, Lay
   };
 }
 
-SDL_Rect _body_rect(SDL_Rect window_rect, SDL_Rect header_rect, LayoutStyle style)
+SDL_Rect make_body_rect(SDL_Rect window_rect, SDL_Rect header_rect, LayoutStyle style)
 {
   return SDL_Rect{
       .x = style.divider_width,
@@ -122,19 +122,19 @@ SDL_Rect _body_rect(SDL_Rect window_rect, SDL_Rect header_rect, LayoutStyle styl
 
 Layout::Layout(WindowSizePixels window_size, GridSize grid_size, LayoutStyle style)
 {
-  _validate_grid_size(grid_size);
-  _validate_window_size(window_size);
+  validate_grid_size(grid_size);
+  validate_window_size(window_size);
 
   const auto [rows, cols] = grid_size;
 
-  window_rect = _window_rect(window_size);
-  header_rects = _header_rects(window_size, style);
+  window_rect = make_window_rect(window_size);
+  header_rects = make_header_rects(window_size, style);
   const int header_bottom = header_rects.header.y + header_rects.header.h;
 
-  divider_rects = _divider_rects(window_size, header_bottom, style);
-  body_rect = _body_rect(window_rect, header_rects.header, style);
+  divider_rects = make_divider_rects(window_size, header_bottom, style);
+  body_rect = make_body_rect(window_rect, header_rects.header, style);
   cell_width = std::min(body_rect.w / cols, body_rect.h / rows);
-  grid_rect = _centered_in(body_rect, cols * cell_width, rows * cell_width);
+  grid_rect = centered_in(body_rect, cols * cell_width, rows * cell_width);
 }
 
 std::optional<CellPosition> Layout::cell_at(const SDL_Point &point) const

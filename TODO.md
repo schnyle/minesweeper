@@ -2,7 +2,6 @@
 
 ## V2 DONE
 
-- Remove leading underscores
 - on win, flag all remaining unflagged mines?
 - depressed reset button for other faces
 - pressing on cell after loss (win?) still updates rendered texture
