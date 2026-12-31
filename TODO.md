@@ -2,7 +2,6 @@
 
 ## V2 DONE
 
-- on win, flag all remaining unflagged mines?
 - pressing on cell after loss (win?) still updates rendered texture
 - not a fan of the namespace for `Renderer::render_game_cell`. make the helpers private methods similar to `Renderer::render_header()`
 - Currently using system SDL3 (`find_package`, dynamically linked). For releases, consider an option (e.g. STATIC_SDL) that fetches SDL3 via FetchContent and links it statically to ship a single binary.

@@ -375,10 +375,9 @@ TEST(EngineReveal, OnWonGameDoesNothing)
   ASSERT_EQ(e.cell(0, 2).state, Engine::Cell::State::Revealed);
   ASSERT_EQ(e.status(), Engine::Status::Won);
 
-  ASSERT_EQ(e.cell(0, 1).state, Engine::Cell::State::Hidden);
-  ASSERT_TRUE(e.cell(0, 1).is_mine);
+  ASSERT_NE(e.cell(0, 1).state, Engine::Cell::State::Revealed);
   e.reveal(0, 1);
-  EXPECT_EQ(e.cell(0, 1).state, Engine::Cell::State::Hidden);
+  EXPECT_NE(e.cell(0, 1).state, Engine::Cell::State::Revealed);
   EXPECT_EQ(e.status(), Engine::Status::Won);
 }
 
@@ -498,10 +497,9 @@ TEST(EngineFlag, OnWonGameDoesNothing)
   ASSERT_EQ(e.cell(0, 2).state, Engine::Cell::State::Revealed);
   ASSERT_EQ(e.status(), Engine::Status::Won);
 
-  ASSERT_EQ(e.cell(0, 1).state, Engine::Cell::State::Hidden);
-  ASSERT_TRUE(e.cell(0, 1).is_mine);
+  const auto before = e.cell(0, 1).state;
   e.flag(0, 1);
-  EXPECT_EQ(e.cell(0, 1).state, Engine::Cell::State::Hidden);
+  EXPECT_EQ(e.cell(0, 1).state, before);
   EXPECT_EQ(e.status(), Engine::Status::Won);
 }
 
@@ -839,7 +837,8 @@ TEST(EngineFloodFill, SpreadsInAllDirections)
       [&](const int row, const int col)
       {
         const Engine::Cell &cell = e.cell(row, col);
-        EXPECT_EQ(e.cell(row, col).state, cell.is_mine ? Engine::Cell::State::Hidden : Engine::Cell::State::Revealed);
+        const bool is_revealed = cell.state == Engine::Cell::State::Revealed;
+        EXPECT_EQ(is_revealed, !cell.is_mine);
       }
   );
 }
@@ -906,4 +905,15 @@ TEST(EngineReset, MaintainsDimensionsAndMineCount)
   EXPECT_EQ(count_mines(e), 16);
   EXPECT_EQ(e.rows(), 5);
   EXPECT_EQ(e.cols(), 6);
+}
+
+// TODO: include this with the EngineFinishedGame suite when the `tdd` branch merges
+TEST(EngineFinishedGame, SetsAllMinesToFlaggedOnWin)
+{
+  Engine e(minefield({"X.X"}));
+
+  e.reveal(0, 1);
+  EXPECT_EQ(e.status(), Engine::Status::Won);
+  EXPECT_EQ(e.cell(0, 0).state, Engine::Cell::State::Flagged);
+  EXPECT_EQ(e.cell(0, 2).state, Engine::Cell::State::Flagged);
 }

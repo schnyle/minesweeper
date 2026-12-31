@@ -232,6 +232,10 @@ void Engine::update_status()
   if (all_safe_cells_revealed)
   {
     status_ = Status::Won;
+    for (Cell &cell : cell_grid_ | std::views::filter(&Cell::is_mine))
+    {
+      cell.state = Cell::State::Flagged;
+    }
   }
 }
 

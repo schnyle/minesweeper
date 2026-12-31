@@ -58,9 +58,10 @@ public:
   void flag(int row, int col);
 
   // Reveals a hidden cell, flood filling if it has no adjacent mines. Revealing
-  // a mine loses the game; revealing the last safe cell wins it. Does nothing
-  // to flagged or revealed cells. The first reveal starts the game and places
-  // the mines, keeping cells within safe_radius of this one clear.
+  // a mine loses the game; revealing the last safe cell wins it and flags all
+  // mine cells. Does nothing to flagged or revealed cells. The first reveal
+  // starts the game and places the mines, keeping cells within safe_radius of
+  // this one clear.
   void reveal(int row, int col);
 
   // Reveals all unflagged neighbors of a revealed cell, flood filling where

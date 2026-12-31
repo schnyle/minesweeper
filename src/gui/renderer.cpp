@@ -128,13 +128,12 @@ SDL_Texture *flagged_cell_texture(const bool is_lost, const Engine::Cell &cell, 
 
 SDL_Texture *hidden_cell_texture(
     const bool is_lost,
-    const bool is_won,
     const bool is_pressed,
     const Engine::Cell &cell,
     const Textures &textures
 )
 {
-  if (cell.is_mine && (is_lost || is_won))
+  if (cell.is_mine && is_lost)
   {
     return textures.mine.get();
   }
@@ -163,7 +162,6 @@ void Renderer::render_game_cell(const Engine &engine, const int r, const int c, 
 
   const Engine::Cell cell = engine.cell(r, c);
   const bool is_lost = engine.status() == Engine::Status::Lost;
-  const bool is_won = engine.status() == Engine::Status::Won;
 
   using enum Engine::Cell::State;
   SDL_Texture *texture = nullptr;
@@ -178,7 +176,7 @@ void Renderer::render_game_cell(const Engine &engine, const int r, const int c, 
   {
     const auto *pressed_cell = pressed ? std::get_if<CellPosition>(&pressed->target) : nullptr;
     const bool is_pressed = (pressed_cell != nullptr) && *pressed_cell == CellPosition{.row = r, .col = c};
-    texture = hidden_cell_texture(is_lost, is_won, is_pressed, cell, textures_);
+    texture = hidden_cell_texture(is_lost, is_pressed, cell, textures_);
     break;
   }
   case Revealed:
