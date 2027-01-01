@@ -55,68 +55,80 @@ int count_mines(const Engine &engine)
   for_each_cell(engine, [&](const int row, const int col) { count += engine.cell(row, col).is_mine ? 1 : 0; });
   return count;
 }
+
+// config with an exact mine count, since the engine takes a frequency
+Engine::Config with_mines(const int rows, const int cols, const int mines, const int safe_radius = 1)
+{
+  return {
+      .rows = rows,
+      .cols = cols,
+      .safe_radius = safe_radius,
+      .mine_frequency = static_cast<double>(mines) / (rows * cols),
+  };
+}
 } // namespace
 
 // Initialization
 
 TEST(EngineInitialization, RejectsNonPositiveDimensions)
 {
-  EXPECT_THROW(Engine({.rows = 0, .cols = 4, .mines = 1}), std::invalid_argument);
-  EXPECT_THROW(Engine({.rows = -1, .cols = 4, .mines = 1}), std::invalid_argument);
-  EXPECT_THROW(Engine({.rows = 3, .cols = 0, .mines = 1}), std::invalid_argument);
-  EXPECT_THROW(Engine({.rows = 3, .cols = -1, .mines = 1}), std::invalid_argument);
+  EXPECT_THROW(Engine({.rows = 0, .cols = 4}), std::invalid_argument);
+  EXPECT_THROW(Engine({.rows = -1, .cols = 4}), std::invalid_argument);
+  EXPECT_THROW(Engine({.rows = 3, .cols = 0}), std::invalid_argument);
+  EXPECT_THROW(Engine({.rows = 3, .cols = -1}), std::invalid_argument);
 }
 
 TEST(EngineInitialization, RejectsNonPositiveMines)
 {
-  EXPECT_THROW(Engine({.rows = 3, .cols = 4, .mines = 0}), std::invalid_argument);
-  EXPECT_THROW(Engine({.rows = 3, .cols = 4, .mines = -1}), std::invalid_argument);
+  // TODO: revisit non-positive mine cases now that the engine takes a frequency
+  EXPECT_THROW(Engine({.rows = 3, .cols = 4, .mine_frequency = 0.0}), std::invalid_argument);
+  EXPECT_THROW(Engine({.rows = 3, .cols = 4, .mine_frequency = -0.1}), std::invalid_argument);
 }
 
 TEST(EngineInitialization, RejectsNonNegativeSafeRadius)
 {
-  EXPECT_NO_THROW(Engine({.rows = 4, .cols = 4, .mines = 4, .safe_radius = 1}));
-  EXPECT_NO_THROW(Engine({.rows = 4, .cols = 4, .mines = 4, .safe_radius = 0}));
-  EXPECT_THROW(Engine({.rows = 4, .cols = 4, .mines = 4, .safe_radius = -1}), std::invalid_argument);
+  EXPECT_NO_THROW(Engine(with_mines(4, 4, 4, 1)));
+  EXPECT_NO_THROW(Engine(with_mines(4, 4, 4, 0)));
+  EXPECT_THROW(Engine(with_mines(4, 4, 4, -1)), std::invalid_argument);
 }
 
 TEST(EngineInitialization, RejectsBoardTooSmallForMinesAndSafeArea)
 {
   // [safe area + mines <= board] board: 5x5=25; safe area: 3x3=9; mines: 16
-  EXPECT_NO_THROW(Engine({.rows = 5, .cols = 5, .mines = 16, .safe_radius = 1}));
+  EXPECT_NO_THROW(Engine(with_mines(5, 5, 16, 1)));
 
   // [safe area + mines > board] board: 5x5=25; safe area: 3x3=9; mines: 16 + 1
-  EXPECT_THROW(Engine({.rows = 5, .cols = 5, .mines = 17, .safe_radius = 1}), std::invalid_argument);
+  EXPECT_THROW(Engine(with_mines(5, 5, 17, 1)), std::invalid_argument);
 
   // [safe area > board] board: 5x5=25; safe area: 7x7=49; mines: 1
-  EXPECT_THROW(Engine({.rows = 5, .cols = 5, .mines = 1, .safe_radius = 3}), std::invalid_argument);
+  EXPECT_THROW(Engine(with_mines(5, 5, 1, 3)), std::invalid_argument);
 
   // [mines > board] board: 5x5=25; safe area: 3x3=9; mines: 49
-  EXPECT_THROW(Engine({.rows = 5, .cols = 5, .mines = 49, .safe_radius = 1}), std::invalid_argument);
+  EXPECT_THROW(Engine(with_mines(5, 5, 49, 1)), std::invalid_argument);
 }
 
 TEST(EngineInitialization, ReportsRowsAndColsItWasConstructedWith)
 {
-  Engine e({.rows = 3, .cols = 4, .mines = 1});
+  Engine e(with_mines(3, 4, 1));
   EXPECT_EQ(e.rows(), 3);
   EXPECT_EQ(e.cols(), 4);
 }
 
 TEST(EngineInitialization, ReportsMineCountContructedWith)
 {
-  Engine e({.rows = 4, .cols = 4, .mines = 7});
+  Engine e(with_mines(4, 4, 7));
   EXPECT_EQ(e.mines(), 7);
 }
 
 TEST(EngineInitialization, ReportsSafeRadiusContructedWith)
 {
-  Engine e({.rows = 7, .cols = 7, .mines = 3, .safe_radius = 2});
+  Engine e(with_mines(7, 7, 3, 2));
   EXPECT_EQ(e.safe_radius(), 2);
 }
 
 TEST(EngineInitialization, NewCellsAreHidden)
 {
-  Engine e({.rows = 3, .cols = 4, .mines = 1});
+  Engine e(with_mines(3, 4, 1));
   for_each_cell(
       e, [&](const int row, const int col) { EXPECT_EQ(e.cell(row, col).state, Engine::Cell::State::Hidden); }
   );
@@ -124,19 +136,19 @@ TEST(EngineInitialization, NewCellsAreHidden)
 
 TEST(EngineInitialization, NewCellsAreNotMines)
 {
-  Engine e({.rows = 3, .cols = 4, .mines = 1});
+  Engine e(with_mines(3, 4, 1));
   for_each_cell(e, [&](const int row, const int col) { EXPECT_FALSE(e.cell(row, col).is_mine); });
 }
 
 TEST(EngineInitialization, NewEngineIsNotStarted)
 {
-  Engine e({.rows = 3, .cols = 4, .mines = 1});
+  Engine e(with_mines(3, 4, 1));
   EXPECT_EQ(e.status(), Engine::Status::NotStarted);
 }
 
 TEST(EngineInitialization, InvalidCellAccessThrowsOutOfRange)
 {
-  Engine e({.rows = 3, .cols = 4, .mines = 1});
+  Engine e(with_mines(3, 4, 1));
   EXPECT_THROW((void)e.cell(-1, 3), std::out_of_range);
   EXPECT_THROW((void)e.cell(2, -1), std::out_of_range);
   EXPECT_THROW((void)e.cell(3, 3), std::out_of_range);
@@ -201,7 +213,7 @@ TEST(EngineMinefieldGeneration, ReportsCellAdjacencyCounts)
 
 TEST(EngineMinefieldGeneration, PlacesConfiguredNumberOfMines)
 {
-  Engine e({.rows = 4, .cols = 5, .mines = 7});
+  Engine e(with_mines(4, 5, 7));
   e.reveal(0, 0);
 
   EXPECT_EQ(count_mines(e), 7);
@@ -209,7 +221,7 @@ TEST(EngineMinefieldGeneration, PlacesConfiguredNumberOfMines)
 
 TEST(EngineMinefieldGeneration, FirstRevealHasNoMinesInSafeAreaCentered5x5)
 {
-  Engine e({.rows = 5, .cols = 5, .mines = 16, .safe_radius = 1});
+  Engine e(with_mines(5, 5, 16, 1));
   const Grid<bool> expected = minefield({
       "XXXXX",
       "X...X",
@@ -224,7 +236,7 @@ TEST(EngineMinefieldGeneration, FirstRevealHasNoMinesInSafeAreaCentered5x5)
 
 TEST(EngineMinefieldGeneration, FirstRevealHasNoMinesInSafeAreaCentered7x7)
 {
-  Engine e({.rows = 7, .cols = 7, .mines = 24, .safe_radius = 2});
+  Engine e(with_mines(7, 7, 24, 2));
   const Grid<bool> expected = minefield({
       "XXXXXXX",
       "X.....X",
@@ -242,7 +254,7 @@ TEST(EngineMinefieldGeneration, FirstRevealHasNoMinesInSafeAreaCentered7x7)
 TEST(EngineMinefieldGeneration, FirstRevealHasNoMinesInSafeAreaCorner)
 {
 
-  Engine e({.rows = 5, .cols = 5, .mines = 16});
+  Engine e(with_mines(5, 5, 16));
 
   const Grid<bool> expected = minefield({
       "...XX",
@@ -260,7 +272,7 @@ TEST(EngineMinefieldGeneration, FirstRevealHasNoMinesInSafeAreaCorner)
 
 TEST(EngineReveal, OnHiddenSwitchesToRevealed)
 {
-  Engine e({.rows = 3, .cols = 4, .mines = 1});
+  Engine e(with_mines(3, 4, 1));
   ASSERT_EQ(e.cell(1, 2).state, Engine::Cell::State::Hidden);
 
   e.reveal(1, 2);
@@ -269,7 +281,7 @@ TEST(EngineReveal, OnHiddenSwitchesToRevealed)
 
 TEST(EngineReveal, OnFlaggedDoesNothing)
 {
-  Engine e({.rows = 3, .cols = 4, .mines = 1});
+  Engine e(with_mines(3, 4, 1));
   e.flag(1, 2);
   ASSERT_EQ(e.cell(1, 2).state, Engine::Cell::State::Flagged);
 
@@ -279,7 +291,7 @@ TEST(EngineReveal, OnFlaggedDoesNothing)
 
 TEST(EngineReveal, OnFlaggedDoesNotStartGame)
 {
-  Engine e({.rows = 3, .cols = 4, .mines = 1});
+  Engine e(with_mines(3, 4, 1));
   ASSERT_EQ(e.status(), Engine::Status::NotStarted);
 
   e.flag(1, 2);
@@ -291,7 +303,7 @@ TEST(EngineReveal, OnFlaggedDoesNotStartGame)
 
 TEST(EngineReveal, OnRevealedDoesNothing)
 {
-  Engine e({.rows = 3, .cols = 4, .mines = 1});
+  Engine e(with_mines(3, 4, 1));
   e.reveal(1, 2);
   ASSERT_EQ(e.cell(1, 2).state, Engine::Cell::State::Revealed);
 
@@ -303,7 +315,7 @@ TEST(EngineReveal, OnNotStartedGameStartsGame)
 {
   // With 2 rows and 1 mine, the safe cell sharing the mine's column is never reached by the
   // first flood fill, so the first reveal can't win.
-  Engine e({.rows = 2, .cols = 5, .mines = 1});
+  Engine e(with_mines(2, 5, 1));
   ASSERT_EQ(e.status(), Engine::Status::NotStarted);
 
   e.reveal(0, 0);
@@ -419,7 +431,7 @@ TEST(EngineReveal, FloodFillWinsGame)
 
 TEST(EngineFlag, UpdatesPlacedFlagsCounter)
 {
-  Engine e({.rows = 3, .cols = 4, .mines = 1});
+  Engine e(with_mines(3, 4, 1));
   ASSERT_EQ(e.num_flags_placed(), 0);
 
   e.flag(0, 0);
@@ -437,7 +449,7 @@ TEST(EngineFlag, UpdatesPlacedFlagsCounter)
 
 TEST(EngineFlag, OnHiddenSwitchesToFlag)
 {
-  Engine e({.rows = 3, .cols = 4, .mines = 1});
+  Engine e(with_mines(3, 4, 1));
   ASSERT_EQ(e.cell(1, 2).state, Engine::Cell::State::Hidden);
 
   e.flag(1, 2);
@@ -446,7 +458,7 @@ TEST(EngineFlag, OnHiddenSwitchesToFlag)
 
 TEST(EngineFlag, OnFlaggedSwitchesToHidden)
 {
-  Engine e({.rows = 3, .cols = 4, .mines = 1});
+  Engine e(with_mines(3, 4, 1));
   e.flag(1, 2);
   ASSERT_EQ(e.cell(1, 2).state, Engine::Cell::State::Flagged);
 
@@ -456,7 +468,7 @@ TEST(EngineFlag, OnFlaggedSwitchesToHidden)
 
 TEST(EngineFlag, OnRevealedDoesNothing)
 {
-  Engine e({.rows = 3, .cols = 4, .mines = 1});
+  Engine e(with_mines(3, 4, 1));
   e.reveal(1, 2);
   ASSERT_EQ(e.cell(1, 2).state, Engine::Cell::State::Revealed);
 
@@ -572,7 +584,7 @@ TEST(EngineChord, OutOfRangeThrows)
 
 TEST(EngineChord, OnHiddenCellDoesNothing)
 {
-  Engine e({.rows = 3, .cols = 4, .mines = 3});
+  Engine e(with_mines(3, 4, 3));
   e.chord(1, 1);
 
   for_each_cell(
@@ -676,7 +688,7 @@ TEST(EngineChord, WithMismatchedFlagCountDoesNothing)
 
 TEST(EngineChord, ThrowsOnInvalidAccess)
 {
-  Engine e({.rows = 3, .cols = 4, .mines = 3});
+  Engine e(with_mines(3, 4, 3));
   EXPECT_THROW(e.chord(-1, -1), std::out_of_range);
 }
 
@@ -861,7 +873,7 @@ TEST(EngineFloodFill, HandlesLargeBoard)
 
 TEST(EngineReset, RestoresInitialState)
 {
-  Engine e({.rows = 5, .cols = 5, .mines = 16});
+  Engine e(with_mines(5, 5, 16));
   e.reveal(2, 2);
   ASSERT_NE(e.status(), Engine::Status::NotStarted);
 
@@ -882,7 +894,7 @@ TEST(EngineReset, RestoresInitialState)
 
 TEST(EngineReset, MaintainsDimensionsAndMineCount)
 {
-  Engine e({.rows = 5, .cols = 6, .mines = 16});
+  Engine e(with_mines(5, 6, 16));
   e.reveal(1, 2);
   ASSERT_EQ(count_mines(e), 16);
 

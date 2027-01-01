@@ -15,7 +15,19 @@
 class Gui
 {
 public:
-  Gui(WindowSizePixels window_size, LayoutStyle layout_style, const Engine &engine);
+  struct Config
+  {
+    WindowSizePixels window_size{
+        .width = 1280,
+        .height = 960,
+    };
+    LayoutStyle layout_style{
+        .divider_width = 20,
+        .header_height_pct = 10.0,
+    };
+  };
+
+  Gui(const Config &config, const Engine &engine);
   ~Gui() = default;
 
   Gui(const Gui &) = delete;

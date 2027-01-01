@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <format>
 #include <iterator>
@@ -12,12 +13,20 @@
 #include "engine/engine.hpp"
 #include "engine/grid.hpp"
 
-Engine::Engine(Config config)
-    : cell_grid_{config.rows, config.cols}, mines_(config.mines), safe_radius_(config.safe_radius)
+Engine::Engine(const Config &config)
+    : cell_grid_{config.rows, config.cols}, mines_(mine_count(config)), safe_radius_(config.safe_radius)
 {
-  if (config.mines <= 0)
+  if (mines_ <= 0)
   {
-    throw std::invalid_argument(std::format("Engine requires positive mine count (got {}).", config.mines));
+    throw std::invalid_argument(
+        std::format(
+            "Engine requires positive mine count (rows={}, cols={}, mine_frequency={} yields {} mines).",
+            config.rows,
+            config.cols,
+            config.mine_frequency,
+            mines_
+        )
+    );
   }
 
   if (config.safe_radius < 0)
@@ -28,7 +37,7 @@ Engine::Engine(Config config)
   const int num_cells = config.rows * config.cols;
   const int safe_area_width = (2 * config.safe_radius) + 1;
   const int safe_area_cells = safe_area_width * safe_area_width;
-  if (num_cells < (safe_area_cells + config.mines))
+  if (num_cells < (safe_area_cells + mines_))
   {
     throw std::invalid_argument(
         std::format(
@@ -36,7 +45,7 @@ Engine::Engine(Config config)
             config.rows,
             config.cols,
             num_cells,
-            config.mines,
+            mines_,
             safe_area_cells,
             config.safe_radius
         )
@@ -119,6 +128,11 @@ void Engine::reset()
 {
   status_ = Status::NotStarted;
   cell_grid_ = Grid<Cell>(rows(), cols());
+}
+
+int Engine::mine_count(const Config &config)
+{
+  return static_cast<int>(std::lround(config.rows * config.cols * config.mine_frequency));
 }
 
 bool Engine::game_is_finished() const { return status_ == Status::Lost || status_ == Status::Won; }

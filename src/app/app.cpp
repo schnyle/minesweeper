@@ -6,19 +6,11 @@
 #include <variant>
 
 #include "app/app.hpp"
+#include "config/config.hpp"
 #include "engine/engine.hpp"
 #include "gui/input.hpp"
-#include "gui/layout.hpp"
 
-constexpr int MINEFIELD_SAFE_RADIUS = 2;
-
-App::App(WindowSizePixels window_size, GridSize grid_size, LayoutStyle layout_style, int num_mines)
-    : engine_{
-          {.rows = grid_size.rows, .cols = grid_size.cols, .mines = num_mines, .safe_radius = MINEFIELD_SAFE_RADIUS}
-      },
-      gui_{window_size, layout_style, engine_}
-{
-}
+App::App(Config config) : engine_{config.engine}, gui_{config.gui, engine_} {}
 
 void App::run()
 {

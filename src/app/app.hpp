@@ -1,15 +1,15 @@
 #pragma once
 
 #include "app/timer.hpp"
+#include "config/config.hpp"
 #include "engine/engine.hpp"
 #include "gui/gui.hpp"
 #include "gui/input.hpp"
-#include "gui/layout.hpp"
 
 class App
 {
 public:
-  App(WindowSizePixels window_size, GridSize grid_size, LayoutStyle layout_style, int num_mines);
+  explicit App(Config config);
 
   void run();
 

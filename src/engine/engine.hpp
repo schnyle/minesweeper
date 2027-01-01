@@ -11,10 +11,10 @@ class Engine
 public:
   struct Config
   {
-    int rows;
-    int cols;
-    int mines;
+    int rows = 19;
+    int cols = 24;
     int safe_radius = 1;
+    double mine_frequency = 0.21;
   };
 
   enum class Status : uint8_t
@@ -40,7 +40,7 @@ public:
   };
 
   // throws std::invalid_argument on a bad config
-  explicit Engine(Config config);
+  explicit Engine(const Config &config);
 
   // Use a given minefield instead of generating a random one. The game starts
   // in a playing status, since the mines are already placed. Mainly for testing.
@@ -81,6 +81,7 @@ private:
   int safe_radius_;
   std::mt19937 rng_{std::random_device{}()};
 
+  [[nodiscard]] static int mine_count(const Config &config);
   [[nodiscard]] bool game_is_finished() const;
   [[nodiscard]] Grid<bool> generate_minefield(int row_start, int col_start, std::mt19937 &rng) const;
   [[nodiscard]] int count_adjacent_flags(int row, int col) const;

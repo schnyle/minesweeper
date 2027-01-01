@@ -17,6 +17,7 @@ add_compile_options(-Wall -Wextra -Werror -Wpedantic)
 
 find_package(SDL3 REQUIRED CONFIG COMPONENTS SDL3-shared)
 
+add_subdirectory(src/config)
 add_subdirectory(src/app)
 add_subdirectory(src/engine)
 add_subdirectory(src/gui)
