@@ -15,14 +15,8 @@ class Gui
 public:
   struct Config
   {
-    WindowSizePixels window_size{
-        .width = 1280,
-        .height = 960,
-    };
-    LayoutStyle layout_style{
-        .divider_width = 20,
-        .header_height_pct = 10.0,
-    };
+    WindowSizePixels window_size{.width = 1280, .height = 960};
+    Layout::Config layout;
   };
 
   Gui(const Config &config, const Engine &engine);

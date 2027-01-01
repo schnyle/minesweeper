@@ -54,18 +54,17 @@ SDL_Rect make_window_rect(WindowSizePixels window_size)
   };
 }
 
-HeaderRects make_header_rects(WindowSizePixels window_size, LayoutStyle style)
+HeaderRects make_header_rects(WindowSizePixels window_size, Layout::Config config)
 {
 
   const SDL_Rect header_rect = SDL_Rect{
-      .x = style.divider_width,
-      .y = style.divider_width,
-      .w = window_size.width - (2 * style.divider_width),
-      .h = static_cast<int>(window_size.height * style.header_height_pct / 100.0),
+      .x = config.divider_width,
+      .y = config.divider_width,
+      .w = window_size.width - (2 * config.divider_width),
+      .h = static_cast<int>(window_size.height * config.header_height_ratio),
   };
 
-  static constexpr double HEADER_ELEMENTS_HEIGHT_RATIO = 0.7;
-  const int component_height = static_cast<int>(header_rect.h * HEADER_ELEMENTS_HEIGHT_RATIO);
+  const int component_height = static_cast<int>(header_rect.h * config.header_elements_height_ratio);
 
   // sized from a whole-pixel digit width, so the digits fill the counter exactly
   const int digit_width = component_height * 2 / COUNTER_DIGIT_COUNT;
@@ -97,9 +96,9 @@ HeaderRects make_header_rects(WindowSizePixels window_size, LayoutStyle style)
   };
 }
 
-DividerRects make_divider_rects(WindowSizePixels window_size, int header_bottom, LayoutStyle style)
+DividerRects make_divider_rects(WindowSizePixels window_size, int header_bottom, Layout::Config config)
 {
-  const int d = style.divider_width;
+  const int d = config.divider_width;
   return DividerRects{
       .top = {.x = 0, .y = 0, .w = window_size.width, .h = d},
       .middle = {.x = 0, .y = header_bottom, .w = window_size.width, .h = d},
@@ -109,18 +108,18 @@ DividerRects make_divider_rects(WindowSizePixels window_size, int header_bottom,
   };
 }
 
-SDL_Rect make_body_rect(SDL_Rect window_rect, SDL_Rect header_rect, LayoutStyle style)
+SDL_Rect make_body_rect(SDL_Rect window_rect, SDL_Rect header_rect, Layout::Config config)
 {
   return SDL_Rect{
-      .x = style.divider_width,
-      .y = header_rect.y + header_rect.h + style.divider_width,
+      .x = config.divider_width,
+      .y = header_rect.y + header_rect.h + config.divider_width,
       .w = header_rect.w,
-      .h = window_rect.h - header_rect.h - (3 * style.divider_width),
+      .h = window_rect.h - header_rect.h - (3 * config.divider_width),
   };
 }
 } // namespace
 
-Layout::Layout(WindowSizePixels window_size, GridSize grid_size, LayoutStyle style)
+Layout::Layout(WindowSizePixels window_size, GridSize grid_size, Layout::Config config)
 {
   validate_grid_size(grid_size);
   validate_window_size(window_size);
@@ -128,11 +127,11 @@ Layout::Layout(WindowSizePixels window_size, GridSize grid_size, LayoutStyle sty
   const auto [rows, cols] = grid_size;
 
   window_rect = make_window_rect(window_size);
-  header_rects = make_header_rects(window_size, style);
+  header_rects = make_header_rects(window_size, config);
   const int header_bottom = header_rects.header.y + header_rects.header.h;
 
-  divider_rects = make_divider_rects(window_size, header_bottom, style);
-  body_rect = make_body_rect(window_rect, header_rects.header, style);
+  divider_rects = make_divider_rects(window_size, header_bottom, config);
+  body_rect = make_body_rect(window_rect, header_rects.header, config);
   cell_width = std::min(body_rect.w / cols, body_rect.h / rows);
   grid_rect = centered_in(body_rect, cols * cell_width, rows * cell_width);
 }

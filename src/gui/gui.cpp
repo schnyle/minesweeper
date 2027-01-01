@@ -13,7 +13,7 @@ Gui::Gui(const Config &config, const Engine &engine)
     : window_(
           sdl_init<WindowPtr>(SDL_CreateWindow("minesweeper", config.window_size.width, config.window_size.height, 0))
       ),
-      layout_{config.window_size, {.rows = engine.rows(), .cols = engine.cols()}, config.layout_style},
+      layout_{config.window_size, {.rows = engine.rows(), .cols = engine.cols()}, config.layout},
       renderer_{window_.get(), layout_}
 {
 }

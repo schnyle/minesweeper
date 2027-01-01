@@ -14,9 +14,9 @@
 namespace
 {
 
-constexpr LayoutStyle STYLE{
+constexpr Layout::Config LAYOUT_CONFIG{
     .divider_width = 20,
-    .header_height_pct = 10.0,
+    .header_height_ratio = 0.1,
 };
 
 SDL_FPoint center(const SDL_Rect rect)
@@ -65,7 +65,7 @@ using NamedButton = std::pair<const char *, Uint8>;
 class InputTest : public testing::Test
 {
 protected:
-  const Layout layout{{.width = 500, .height = 500}, {.rows = 10, .cols = 15}, STYLE};
+  const Layout layout{{.width = 500, .height = 500}, {.rows = 10, .cols = 15}, LAYOUT_CONFIG};
   std::optional<input::Press> pressed = std::nullopt;
 
   const CellPosition cell_pos{.row = 2, .col = 3};

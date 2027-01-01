@@ -33,12 +33,6 @@ struct GridSize
   int cols;
 };
 
-struct LayoutStyle
-{
-  int divider_width;
-  double header_height_pct;
-};
-
 struct HeaderRects
 {
   SDL_Rect header;
@@ -58,7 +52,14 @@ struct DividerRects
 
 struct Layout
 {
-  Layout(WindowSizePixels window_size, GridSize grid_size, LayoutStyle style);
+  struct Config
+  {
+    int divider_width = 20;
+    double header_height_ratio = 0.1;
+    double header_elements_height_ratio = 0.7;
+  };
+
+  Layout(WindowSizePixels window_size, GridSize grid_size, Config config);
 
   int cell_width;
   SDL_Rect window_rect;

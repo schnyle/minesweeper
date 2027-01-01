@@ -13,9 +13,9 @@
 
 namespace
 {
-constexpr LayoutStyle STYLE{
+constexpr Layout::Config LAYOUT_CONFIG{
     .divider_width = 20,
-    .header_height_pct = 10.0,
+    .header_height_ratio = 0.1,
 };
 
 struct NamedRect
@@ -39,7 +39,7 @@ void for_each_layout(const std::invocable<const Layout &> auto &check)
         for (int cols : {1, 2, 9, 10, 16, 30})
         {
           SCOPED_TRACE(std::format("w{} h{} r{} c{}", w, h, rows, cols));
-          check(Layout{{.width = w, .height = h}, {.rows = rows, .cols = cols}, STYLE});
+          check(Layout{{.width = w, .height = h}, {.rows = rows, .cols = cols}, LAYOUT_CONFIG});
           if (testing::Test::HasFailure())
           {
             return; // one failing size is enough; avoids hundreds of duplicate failures
@@ -55,16 +55,16 @@ void for_each_layout(const std::invocable<const Layout &> auto &check)
 
 TEST(LayoutTest, NonPositiveGridSizeThrows)
 {
-  EXPECT_THROW((Layout{{.width = 500, .height = 500}, {.rows = 0, .cols = 10}, STYLE}), std::invalid_argument);
-  EXPECT_THROW((Layout{{.width = 500, .height = 500}, {.rows = -1, .cols = 10}, STYLE}), std::invalid_argument);
-  EXPECT_THROW((Layout{{.width = 500, .height = 500}, {.rows = 10, .cols = 0}, STYLE}), std::invalid_argument);
-  EXPECT_THROW((Layout{{.width = 500, .height = 500}, {.rows = 10, .cols = -1}, STYLE}), std::invalid_argument);
+  EXPECT_THROW((Layout{{.width = 500, .height = 500}, {.rows = 0, .cols = 10}, LAYOUT_CONFIG}), std::invalid_argument);
+  EXPECT_THROW((Layout{{.width = 500, .height = 500}, {.rows = -1, .cols = 10}, LAYOUT_CONFIG}), std::invalid_argument);
+  EXPECT_THROW((Layout{{.width = 500, .height = 500}, {.rows = 10, .cols = 0}, LAYOUT_CONFIG}), std::invalid_argument);
+  EXPECT_THROW((Layout{{.width = 500, .height = 500}, {.rows = 10, .cols = -1}, LAYOUT_CONFIG}), std::invalid_argument);
 }
 
 TEST(LayoutTest, RectsTooSmallThrows)
 {
-  EXPECT_THROW((Layout{{.width = 0, .height = 500}, {.rows = 10, .cols = 10}, STYLE}), std::invalid_argument);
-  EXPECT_THROW((Layout{{.width = 500, .height = 0}, {.rows = 10, .cols = 10}, STYLE}), std::invalid_argument);
+  EXPECT_THROW((Layout{{.width = 0, .height = 500}, {.rows = 10, .cols = 10}, LAYOUT_CONFIG}), std::invalid_argument);
+  EXPECT_THROW((Layout{{.width = 500, .height = 0}, {.rows = 10, .cols = 10}, LAYOUT_CONFIG}), std::invalid_argument);
 }
 
 // rect sizing and position
@@ -79,8 +79,8 @@ TEST(LayoutTest, HeaderIsCenteredHorizontally)
             (layout.header_rects.header.x + layout.header_rects.header.w);
 
         EXPECT_EQ(left, right);
-        EXPECT_EQ(left, STYLE.divider_width);
-        EXPECT_EQ(right, STYLE.divider_width);
+        EXPECT_EQ(left, LAYOUT_CONFIG.divider_width);
+        EXPECT_EQ(right, LAYOUT_CONFIG.divider_width);
         EXPECT_EQ(left + layout.header_rects.header.w + right, layout.window_rect.w);
       }
   );
@@ -95,8 +95,8 @@ TEST(LayoutTest, BodyIsCenteredHorizontally)
         const int right = (layout.window_rect.x + layout.window_rect.w) - (layout.body_rect.x + layout.body_rect.w);
 
         EXPECT_EQ(left, right);
-        EXPECT_EQ(left, STYLE.divider_width);
-        EXPECT_EQ(right, STYLE.divider_width);
+        EXPECT_EQ(left, LAYOUT_CONFIG.divider_width);
+        EXPECT_EQ(right, LAYOUT_CONFIG.divider_width);
         EXPECT_EQ(left + layout.body_rect.w + right, layout.window_rect.w);
       }
   );
@@ -242,7 +242,7 @@ TEST(LayoutTest, LocateCellsAtGridCorners)
 {
   const int rows = 8;
   const int cols = 10;
-  const Layout layout{{.width = 500, .height = 500}, {.rows = rows, .cols = cols}, STYLE};
+  const Layout layout{{.width = 500, .height = 500}, {.rows = rows, .cols = cols}, LAYOUT_CONFIG};
 
   const SDL_Rect &g = layout.grid_rect;
   const int left = g.x;
@@ -280,7 +280,7 @@ TEST(LayoutTest, LocateCellForEveryPixel)
 {
   const int rows = 8;
   const int cols = 10;
-  const Layout layout{{.width = 500, .height = 500}, {.rows = rows, .cols = cols}, STYLE};
+  const Layout layout{{.width = 500, .height = 500}, {.rows = rows, .cols = cols}, LAYOUT_CONFIG};
 
   for (const auto [r, c] : std::views::cartesian_product(std::views::iota(0, rows), std::views::iota(0, cols)))
   {
@@ -303,7 +303,7 @@ TEST(LayoutTest, CellRectAtGridCorners)
 {
   const int rows = 8;
   const int cols = 10;
-  const Layout layout{{.width = 500, .height = 500}, {.rows = rows, .cols = cols}, STYLE};
+  const Layout layout{{.width = 500, .height = 500}, {.rows = rows, .cols = cols}, LAYOUT_CONFIG};
 
   // right/bottom are one past the last pixel (rect edges), unlike LocateCellsAtGridCorners
   const SDL_Rect &g = layout.grid_rect;
@@ -350,7 +350,7 @@ TEST(LayoutTest, CellRectAtGridCorners)
 class HitTestTest : public testing::Test
 {
 protected:
-  Layout layout{{.width = 500, .height = 600}, {.rows = 8, .cols = 10}, STYLE};
+  Layout layout{{.width = 500, .height = 600}, {.rows = 8, .cols = 10}, LAYOUT_CONFIG};
 };
 
 TEST_F(HitTestTest, ResetButtonHit)
