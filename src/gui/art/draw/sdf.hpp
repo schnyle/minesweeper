@@ -1,11 +1,14 @@
 #pragma once
 
 #include "gui/art/draw/draw.hpp"
+#include "gui/sdl_raii.hpp"
 #include <SDL3/SDL_pixels.h>
 #include <SDL3/SDL_rect.h>
+#include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_surface.h>
 #include <algorithm>
 #include <concepts>
+#include <type_traits>
 
 // Signed Distance Function
 

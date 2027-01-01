@@ -5,6 +5,8 @@
 #include "engine/engine.hpp"
 #include "gui/gui.hpp"
 #include "gui/input.hpp"
+#include <SDL3/SDL_stdinc.h>
+#include <chrono>
 
 class App
 {
